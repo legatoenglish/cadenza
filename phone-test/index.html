@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Phone test</title>
+<style>
+  body { font: 18px/1.45 system-ui, sans-serif; margin: 16px; max-width: 40rem; color: #1d1d1b; background: #fbfaf7; }
+  h1 { font-size: 1.4rem; margin: 0 0 12px; }
+  .label { margin: 0; font-size: 0.85rem; color: #5b5a55; }
+  #stamp { margin: 0 0 16px; font-size: 1.6rem; font-weight: 700; }
+  button { font: inherit; min-height: 48px; padding: 10px 18px; margin: 0 8px 8px 0; border: 2px solid #1d1d1b; border-radius: 8px; background: #fff; color: inherit; }
+  button:disabled { opacity: 0.5; }
+  #status { min-height: 1.5em; font-weight: 600; }
+  pre { margin: 0; padding: 12px; font-size: 13px; line-height: 1.35; white-space: pre-wrap; word-break: break-word; background: #efede6; border-radius: 8px; user-select: text; }
+</style>
+</head>
+<body>
+<h1>Phone test</h1>
+<p class="label">Build stamp</p>
+<p id="stamp"></p>
+<p>
+  <button id="run" type="button">Run all checks</button>
+  <button id="play" type="button">Play recording</button>
+  <button id="copy" type="button">Copy results</button>
+</p>
+<p id="status" role="status"></p>
+<pre id="out"></pre>
+<script type="module" src="app.js"></script>
+</body>
+</html>
