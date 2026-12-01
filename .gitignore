@@ -1,0 +1,7 @@
+__pycache__/
+.pytest_cache/
+*.onnx
+*.bin
+spike/**/out/
+node_modules/
+test-results/
