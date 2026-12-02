@@ -1,0 +1,35 @@
+[
+  {
+    "id": "voa",
+    "file": "voa.mp3",
+    "title": "The Brooklyn Bridge: A Symbol of American Achievement",
+    "source_page": "https://learningenglish.voanews.com/a/8010609.html",
+    "licence": "Public domain (VOA content; third-party photos and video excluded)",
+    "credit": "Voice of America, VOA Learning English, 14 March 2025. Shortened and loudness-adjusted.",
+    "duration_s": 30.0,
+    "wpm": 90,
+    "text": "The Brooklyn Bridge is one of New York City's most famous and beloved landmarks. The main span extends about 485 meters across the East River to connect the boroughs of Brooklyn and Manhattan. The Brooklyn Bridge was once the longest suspension bridge in the world."
+  },
+  {
+    "id": "nasa",
+    "file": "nasa.mp3",
+    "title": "Houston We Have a Podcast: A Place in Space to Call Home, Part 1 (Ep. 407)",
+    "source_page": "https://www.nasa.gov/podcasts/houston-we-have-a-podcast/a-place-in-space-to-call-home-part-1",
+    "licence": "Not subject to copyright in the US; third-party material excluded",
+    "credit": "NASA Johnson Space Center, Houston We Have a Podcast, episode 407. Shortened and loudness-adjusted. NASA does not endorse Cadenza.",
+    "duration_s": 35.92,
+    "wpm": 172,
+    "text": "to conceive the idea, plan it, and do all the work to get the elements, but nevertheless the operations of an international space station were in its complete infancy. And we were a long way from where we are today in terms of even knowing how we were going to operate because each and every shuttle flight was bringing up a new element to the space station. Each and every flight meant that the configuration of the space station was changing. And so as new astronauts, here we are learning everything we had to learn about the space shuttle, which was delivering everything."
+  },
+  {
+    "id": "mit",
+    "file": "mit.mp3",
+    "title": "MIT 6.034 Artificial Intelligence, Lecture 1: Introduction and Scope",
+    "source_page": "https://ocw.mit.edu/courses/6-034-artificial-intelligence-fall-2010/resources/lecture-1-introduction-and-scope",
+    "licence": "CC BY-NC-SA 4.0",
+    "credit": "MIT OpenCourseWare, 6.034 Artificial Intelligence, Fall 2010, Prof. Patrick Winston, CC BY-NC-SA 4.0. Shortened and loudness-adjusted.",
+    "duration_s": 31.0,
+    "wpm": 122,
+    "text": "I'll explain why we have these covenants at the end. So what is it? Well, it must have something to do with thinking. So let's start up here a definition of artificial intelligence by saying that it's about thinking, whatever that is. But my definition of artificial intelligence has to be rather broad. So we're going to say it's not only about thinking."
+  }
+]

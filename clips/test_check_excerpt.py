@@ -57,7 +57,7 @@ def test_quiet_clip_reports_loudness(tmp_path):
 
 
 def test_gap_reports_silence(tmp_path):
-    # volume=0.3 passes loudness; 3 s gap at 20 s should trigger silence
+    # volume=0.3 passes loudness; 3 s gap at 20 s triggers silence (threshold: 2.0 s)
     p = _make_clip(tmp_path, "gap.mp3", duration=43, volume=0.3, silence_at=20)
     from check_excerpt import check_excerpt
     problems = check_excerpt(str(p))

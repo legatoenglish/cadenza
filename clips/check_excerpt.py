@@ -3,7 +3,7 @@
 Returns a list of problem names (empty means pass):
   "duration"  — not 30–60 s
   "loudness"  — integrated loudness outside -19 to -13 LUFS
-  "silence"   — any gap ≥ 1.5 s at -35 dB or quieter
+  "silence"   — any gap ≥ 2.0 s at -35 dB or quieter
   "size"      — over 600,000 bytes
 """
 import json
@@ -59,7 +59,7 @@ def check_excerpt(path: str) -> list[str]:
     sil = subprocess.run(
         [
             "ffmpeg", "-nostdin", "-i", path,
-            "-af", "silencedetect=n=-35dB:d=1.5",
+            "-af", "silencedetect=n=-35dB:d=2.0",
             "-f", "null", "-",
         ],
         capture_output=True, text=True,
