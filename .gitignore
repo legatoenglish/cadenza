@@ -3,5 +3,6 @@ __pycache__/
 *.onnx
 *.bin
 spike/**/out/
+clips/out/
 node_modules/
 test-results/

@@ -1,0 +1,38 @@
+name: clips
+
+on:
+  push:
+    paths:
+      - clips/sources.json
+      - clips/build.py
+      - clips/clips_lib.py
+      - .github/workflows/clips.yml
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: pip install faster-whisper
+
+      - name: Build clips
+        run: python clips/build.py
+        continue-on-error: true
+
+      - name: Upload release
+        if: always()
+        run: |
+          gh release create "clips-${GITHUB_SHA::7}" clips/out/* \
+            --title "clips ${GITHUB_SHA::7}" \
+            --notes "Build output for the phone test."
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
