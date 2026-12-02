@@ -1,4 +1,4 @@
-export const BUILD = "build-2";
+export const BUILD = "build-3";
 // Phone test page (Phase 0 spike, throwaway): can this phone record, play back,
 // store audio and keep working offline? Every check reports its own result and
 // none of them can stop another.
@@ -9,6 +9,7 @@ const SEEK_TO_S = 7.5;
 
 let last = null; // Results of the latest run, shown on the page
 let lastBlob = null; // the latest recording
+let clips = []; // loaded from clips/clips.json
 
 const $ = (selector) => document.querySelector(selector);
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -71,6 +72,52 @@ function kv(db, mode, run) {
 }
 const idbGet = (db, key) => kv(db, "readonly", (store) => store.get(key));
 const idbPut = (db, key, value) => kv(db, "readwrite", (store) => store.put(value, key));
+
+// ---- Clip picker ------------------------------------------------------------
+
+function selectedClip() {
+  const sel = $("#clip");
+  if (!sel || !clips.length) return null;
+  return clips[sel.selectedIndex] || clips[0];
+}
+
+async function loadClips() {
+  try {
+    const res = await fetch("clips/clips.json");
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    clips = await res.json();
+    const sel = $("#clip");
+    if (!sel) return;
+    sel.innerHTML = "";
+    for (const clip of clips) {
+      const opt = document.createElement("option");
+      opt.value = clip.id;
+      opt.textContent = clip.title;
+      sel.appendChild(opt);
+    }
+    updateCredit();
+  } catch (err) {
+    clips = [];
+    const sel = $("#clip");
+    if (sel) {
+      sel.innerHTML = "";
+      const opt = document.createElement("option");
+      opt.textContent = "Could not load clips";
+      sel.appendChild(opt);
+    }
+  }
+}
+
+function updateCredit() {
+  const creditEl = $("#credit");
+  if (!creditEl) return;
+  const clip = selectedClip();
+  if (clip) {
+    creditEl.textContent = clip.credit;
+  } else {
+    creditEl.textContent = "";
+  }
+}
 
 // ---- Start-up: token, offline flag, service worker --------------------------
 
@@ -187,6 +234,13 @@ async function checkServiceWorker(section) {
 }
 
 async function checkAudio(section) {
+  const clip = selectedClip();
+  const src = clip ? `clips/${clip.file}` : null;
+  if (!src) {
+    section.error = "no clip selected";
+    return;
+  }
+  section.clipId = clip.id;
   const audio = new Audio();
   audio.preload = "auto";
   for (const rate of RATES) {
@@ -197,7 +251,7 @@ async function checkAudio(section) {
   const pitch = audio.preservesPitch ?? audio.webkitPreservesPitch ?? audio.mozPreservesPitch;
   section.preservesPitch = typeof pitch === "boolean" ? pitch : null;
   try {
-    audio.src = "sample.mp3";
+    audio.src = src;
     await once(audio, "loadedmetadata", 10000);
     audio.currentTime = SEEK_TO_S;
     await once(audio, "seeked", 10000);
@@ -284,6 +338,34 @@ async function playRecording() {
   }
 }
 
+async function playClip() {
+  const clip = selectedClip();
+  if (!clip) {
+    setStatus("No clip selected.");
+    return;
+  }
+  const audio = new Audio(`clips/${clip.file}`);
+  const btn = $("#play");
+  if (btn) btn.disabled = true;
+  try {
+    setStatus(`Playing: ${clip.title}`);
+    await audio.play();
+    await withTimeout(
+      new Promise((resolve, reject) => {
+        audio.addEventListener("ended", resolve, { once: true });
+        audio.addEventListener("error", () => reject(new Error("playback error")), { once: true });
+      }),
+      (clip.duration_s || 60) * 1000 + 5000,
+      "clip playback"
+    );
+    setStatus("Clip finished.");
+  } catch (err) {
+    setStatus(`Clip playback failed: ${describe(err)}`);
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
 async function copyResults() {
   if (!last) {
     setStatus("There is nothing to copy yet. Tap Run all checks first.");
@@ -303,6 +385,7 @@ async function copyResults() {
 }
 
 $("#stamp").textContent = BUILD;
+$("#clip").addEventListener("change", updateCredit);
 $("#run").addEventListener("click", async (event) => {
   const button = event.currentTarget;
   button.disabled = true;
@@ -312,6 +395,8 @@ $("#run").addEventListener("click", async (event) => {
     button.disabled = false;
   }
 });
-$("#play").addEventListener("click", playRecording);
+$("#play").addEventListener("click", playClip);
 $("#copy").addEventListener("click", copyResults);
 window.phoneTest = { runAll };
+
+loadClips();

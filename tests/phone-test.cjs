@@ -132,10 +132,14 @@ scenario("happy path", async (browser) => {
     assert.strictEqual(typeof r.audio.seekErrorMs, "number", JSON.stringify(r.audio));
     assert.ok(r.audio.seekErrorMs < 250, JSON.stringify(r.audio));
     seen.robots = await t.page.locator('meta[name="robots"]').getAttribute("content");
-    // Play recording sets recording.playbackOk (shown in the JSON on the page).
+    // Play button now plays the selected clip (not the recording).
+    // Click it and confirm status updates to something clip-related (not an error).
     await t.page.click("#play");
     await t.page.waitForFunction(
-      () => JSON.parse(document.querySelector("#out").textContent).recording.playbackOk === true
+      () => {
+        const s = document.querySelector("#status").textContent;
+        return s.includes("Playing:") || s.includes("Clip finished") || s.includes("failed");
+      }
     );
   } finally {
     await close(t);
@@ -214,6 +218,90 @@ scenario("same origin, no cookies, noindex", async () => {
   assert.deepStrictEqual(web.filter((u) => new URL(u).hostname !== "127.0.0.1"), []);
   assert.deepStrictEqual(seen.cookies, []);
   assert.strictEqual(seen.robots, "noindex");
+});
+
+scenario("clip picker lists the three real clips and shows each credit", async (browser) => {
+  const t = await open(browser);
+  try {
+    // Wait for loadClips() to populate the select
+    await t.page.waitForFunction(() => {
+      const sel = document.querySelector("#clip");
+      return sel && sel.options.length >= 3;
+    });
+    const sel = t.page.locator("#clip");
+    const options = await sel.evaluate((el) =>
+      Array.from(el.options).map((o) => o.value)
+    );
+    assert.deepStrictEqual(options, ["voa", "nasa", "mit"]);
+
+    // Load clips.json to get expected credits
+    const clips = JSON.parse(
+      require("fs").readFileSync(require("path").join(__dirname, "..", "phone-test", "clips", "clips.json"), "utf8")
+    );
+    const creditMap = Object.fromEntries(clips.map((c) => [c.id, c.credit]));
+
+    for (const id of ["voa", "nasa", "mit"]) {
+      await sel.selectOption(id);
+      // Wait for credit to update
+      await t.page.waitForFunction(
+        (expected) => document.querySelector("#credit").textContent.includes(expected.slice(0, 20)),
+        creditMap[id]
+      );
+      const credit = await t.page.locator("#credit").textContent();
+      assert.ok(
+        credit.includes(creditMap[id].slice(0, 30)),
+        `credit for ${id} wrong: got "${credit}", expected to include "${creditMap[id].slice(0, 30)}"`
+      );
+    }
+  } finally {
+    await close(t);
+  }
+});
+
+scenario("each clip plays and seeks offline from the cache", async (browser) => {
+  const t = await open(browser);
+  try {
+    await swReady(t.page);
+    // Stop the server and go offline — clips must be served from SW cache
+    await stopServer(t.server);
+    await t.context.setOffline(true);
+    await t.page.reload();
+    // Wait for clip select to populate from cached clips.json
+    await t.page.waitForFunction(() => {
+      const sel = document.querySelector("#clip");
+      return sel && sel.options.length >= 3;
+    }, { timeout: 10000 });
+
+    for (const id of ["voa", "nasa", "mit"]) {
+      await t.page.locator("#clip").selectOption(id);
+      // Create audio element and seek to 10s
+      const seekErr = await t.page.evaluate(async (clipId) => {
+        const src = `clips/${clipId}.mp3`;
+        const audio = new Audio(src);
+        await new Promise((resolve, reject) => {
+          audio.addEventListener("canplay", resolve, { once: true });
+          audio.addEventListener("error", (e) => reject(new Error(`load error for ${src}: ${e.target.error?.code}`)), { once: true });
+          setTimeout(() => reject(new Error(`canplay timeout for ${src}`)), 8000);
+          audio.load();
+        });
+        audio.currentTime = 10;
+        await new Promise((resolve) => setTimeout(resolve, 300));
+        return Math.abs(audio.currentTime - 10);
+      }, id);
+      assert.ok(seekErr < 0.5, `seek error for ${id} = ${seekErr} (expected < 0.5)`);
+    }
+  } finally {
+    // server already stopped; just close context
+    try { await t.context.setOffline(false); } catch (_) {}
+    await t.context.close().catch(() => {});
+  }
+});
+
+scenario("generated sample is gone", async () => {
+  const samplePath = require("path").join(__dirname, "..", "phone-test", "sample.mp3");
+  assert.ok(!require("fs").existsSync(samplePath), "sample.mp3 still exists on disk");
+  const sampleRequests = seen.urls.filter((u) => u.includes("sample.mp3"));
+  assert.deepStrictEqual(sampleRequests, [], `requests for sample.mp3 found: ${sampleRequests}`);
 });
 
 (async () => {

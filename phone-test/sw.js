@@ -1,9 +1,9 @@
 // Service worker for the phone test page (Phase 0 spike, throwaway).
 // The page and app.js go network first, so an update shows after one reload and
-// the page still opens offline. sample.mp3 goes cache first, with Range support
-// so the audio element can seek in it offline.
-const CACHE = "phone-test-v1";
-const PRECACHE = ["./", "index.html", "app.js", "sample.mp3"];
+// the page still opens offline. The clip MP3s go cache first, with Range support
+// so the audio element can seek in them offline.
+const CACHE = "phone-test-v2";
+const PRECACHE = ["./", "index.html", "app.js", "clips/clips.json", "clips/voa.mp3", "clips/nasa.mp3", "clips/mit.mp3"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -15,7 +15,11 @@ self.addEventListener("install", (event) => {
 });
 
 self.addEventListener("activate", (event) => {
-  event.waitUntil(self.clients.claim());
+  event.waitUntil(
+    caches.keys().then((keys) =>
+      Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)))
+    ).then(() => self.clients.claim())
+  );
 });
 
 self.addEventListener("fetch", (event) => {
@@ -23,9 +27,13 @@ self.addEventListener("fetch", (event) => {
   if (request.method !== "GET") return;
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
-  const name = url.pathname.split("/").pop(); // "" for the folder address
-  if (name === "" || name === "index.html" || name === "app.js") event.respondWith(networkFirst(request));
-  else if (name === "sample.mp3") event.respondWith(cacheFirst(request));
+  const path = url.pathname;
+  const name = path.split("/").pop(); // "" for the folder address
+  if (name === "" || name === "index.html" || name === "app.js") {
+    event.respondWith(networkFirst(request));
+  } else if (name === "clips.json" || path.includes("/clips/") && name.endsWith(".mp3")) {
+    event.respondWith(cacheFirst(request));
+  }
 });
 
 async function networkFirst(request) {
