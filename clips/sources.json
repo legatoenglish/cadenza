@@ -1,0 +1,38 @@
+[
+  {
+    "id": "voa",
+    "title": "The Brooklyn Bridge: A Symbol of American Achievement",
+    "source_page": "https://learningenglish.voanews.com/a/8010609.html",
+    "media_url": "https://voa-audio.voanews.eu/vle/2025/03/14/2fdbd895-2bc9-4610-08d8-08dd5c8b1668.mp3",
+    "licence": "Public domain (VOA content; third-party photos and video excluded)",
+    "licence_page": "https://learningenglish.voanews.com/p/6861.html",
+    "credit": "Voice of America, VOA Learning English, 14 March 2025. Shortened and loudness-adjusted.",
+    "checked": "2026-12-02",
+    "third_party": false,
+    "search_from_s": 20
+  },
+  {
+    "id": "nasa",
+    "title": "Houston We Have a Podcast: A Place in Space to Call Home, Part 1 (Ep. 407)",
+    "source_page": "https://www.nasa.gov/podcasts/houston-we-have-a-podcast/a-place-in-space-to-call-home-part-1",
+    "media_url": "https://www.nasa.gov/wp-content/uploads/2026/01/ep407-a-place-in-space-to-call-home-part-1.mp3",
+    "licence": "Not subject to copyright in the US; third-party material excluded",
+    "licence_page": "https://www.nasa.gov/nasa-brand-center/images-and-media/",
+    "credit": "NASA Johnson Space Center, Houston We Have a Podcast, episode 407. Shortened and loudness-adjusted. NASA does not endorse Cadenza.",
+    "checked": "2026-12-02",
+    "third_party": false,
+    "search_from_s": 180
+  },
+  {
+    "id": "mit",
+    "title": "MIT 6.034 Artificial Intelligence, Lecture 1: Introduction and Scope",
+    "source_page": "https://ocw.mit.edu/courses/6-034-artificial-intelligence-fall-2010/resources/lecture-1-introduction-and-scope",
+    "media_url": "https://archive.org/download/MIT6.034F10/MIT6_034F10_lec01_300k.mp4",
+    "licence": "CC BY-NC-SA 4.0",
+    "licence_page": "https://ocw.mit.edu/terms/",
+    "credit": "MIT OpenCourseWare, 6.034 Artificial Intelligence, Fall 2010, Prof. Patrick Winston, CC BY-NC-SA 4.0. Shortened and loudness-adjusted.",
+    "checked": "2026-12-02",
+    "third_party": false,
+    "search_from_s": 120
+  }
+]
