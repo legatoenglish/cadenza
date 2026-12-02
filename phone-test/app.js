@@ -1,4 +1,4 @@
-export const BUILD = "build-1";
+export const BUILD = "build-2";
 // Phone test page (Phase 0 spike, throwaway): can this phone record, play back,
 // store audio and keep working offline? Every check reports its own result and
 // none of them can stop another.
