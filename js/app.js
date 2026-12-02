@@ -349,7 +349,7 @@ function audioBtn(text, slow) {
   if (!canSpeak()) return null;
   return h('button', {
     class: 'audio-btn' + (slow ? ' slow' : ''), type: 'button',
-    'aria-label': (slow ? 'Listen slowly: ' : 'Listen: ') + Core.plain(text),
+    'aria-label': (slow ? 'Listen at slow speed: ' : 'Listen: ') + Core.plain(text),
     onclick: function (e) { e.stopPropagation(); sayText(text, slow ? 0.62 : 0.95); }
   }, [icon(slow ? 'slow' : 'sound', 18), slow ? h('span', { class: 'ab-t', text: 'slow' }) : null]);
 }
@@ -640,9 +640,10 @@ function paintLesson() {
   if (!el || !LP) return;
   clear(el);
   var st = LP.steps[LP.i], total = LP.steps.length - 1;
+  el.appendChild(h('h1', { class: 'sr-only', text: LP.L.title || 'Lesson' }));
   el.appendChild(h('div', { class: 'lbar' }, [
     h('button', { class: 'icon-btn', type: 'button', 'aria-label': 'Leave the lesson', onclick: endLesson }, [icon('close', 20)]),
-    h('div', { class: 'track', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': String(total), 'aria-valuenow': String(Math.min(LP.i, total)) }, [h('i', { style: 'width:' + Math.round(100 * Math.min(LP.i, total) / Math.max(1, total)) + '%' })]),
+    h('div', { class: 'track', role: 'progressbar', 'aria-label': 'Lesson progress', 'aria-valuemin': '0', 'aria-valuemax': String(total), 'aria-valuenow': String(Math.min(LP.i, total)) }, [h('i', { style: 'width:' + Math.round(100 * Math.min(LP.i, total) / Math.max(1, total)) + '%' })]),
     h('span', { class: 'lcount', text: Math.min(LP.i + 1, total) + '/' + total })
   ]));
   var body = h('div', { class: 'lbody' });
@@ -707,7 +708,7 @@ function paintDialog(body) {
   });
   body.appendChild(chat);
   if (L.keys.length) {
-    body.appendChild(h('h3', { class: 'sub', text: 'Key phrases' }));
+    body.appendChild(h('h2', { class: 'sub', text: 'Key phrases' }));
     body.appendChild(h('ul', { class: 'keys' }, L.keys.map(function (k) { return h('li', {}, [k, ' ', audioBtn(k)]); })));
   }
   body.appendChild(h('div', { class: 'ex-foot' }, [h('button', { class: 'btn primary block', type: 'button', text: 'Practise your lines', onclick: nextStep })]));
@@ -839,7 +840,7 @@ function paintWordList(el, list) {
   var lastKind = '';
   groups.forEach(function (g) {
     var kind = g.id === 'mine' ? 'mine' : g.kind;
-    if (kind !== lastKind) { lastKind = kind; list.appendChild(h('h3', { class: 'sub', text: kind === 'mine' ? 'Your deck' : kind === 'path' ? 'Words from the path' : 'Word packs' })); }
+    if (kind !== lastKind) { lastKind = kind; list.appendChild(h('h2', { class: 'sub', text: kind === 'mine' ? 'Your deck' : kind === 'path' ? 'Words from the path' : 'Word packs' })); }
     var open = el._open === g.id, n = g.ids.filter(inDeck).length;
     var head = h('button', { class: 'set-head', type: 'button', 'aria-expanded': open ? 'true' : 'false' }, [
       h('span', { class: 'set-t' }, [h('strong', { text: (g.unit ? 'Unit ' + g.unit + ' · ' : '') + g.t }), g.blurb ? h('span', { class: 'unit-b', text: g.blurb }) : null]),
@@ -945,9 +946,10 @@ function paintReview() {
   var el = $('#review');
   if (!el || !RV) return;
   clear(el);
+  el.appendChild(h('h1', { class: 'sr-only', text: 'Review your words' }));
   el.appendChild(h('div', { class: 'lbar' }, [
     h('button', { class: 'icon-btn', type: 'button', 'aria-label': 'Stop reviewing', onclick: endReview }, [icon('close', 20)]),
-    h('div', { class: 'track' }, [h('i', { style: 'width:' + Math.round(100 * RV.i / RV.ids.length) + '%' })]),
+    h('div', { class: 'track', role: 'progressbar', 'aria-label': 'Review progress', 'aria-valuemin': '0', 'aria-valuemax': String(RV.ids.length), 'aria-valuenow': String(Math.min(RV.i, RV.ids.length)) }, [h('i', { style: 'width:' + Math.round(100 * RV.i / RV.ids.length) + '%' })]),
     h('span', { class: 'lcount', text: Math.min(RV.i + 1, RV.ids.length) + '/' + RV.ids.length })
   ]));
   var body = h('div', { class: 'lbody' });
@@ -1037,7 +1039,7 @@ function speakHome(el) {
     h('h1', { text: 'Say it out loud' }),
     h('p', { class: 'lede', text: 'Practise real work conversations. Record your answer, then compare it with a model. Recordings stay on this screen and are never uploaded.' })
   ]));
-  el.appendChild(h('h3', { class: 'sub', text: 'Practise a conversation' }));
+  el.appendChild(h('h2', { class: 'sub', text: 'Practise a conversation' }));
   var grid = h('div', { class: 'scene-grid' });
   SCENES.forEach(function (sc) {
     grid.appendChild(h('button', { class: 'scene-card', type: 'button', onclick: function () { pickScene(sc.id); } }, [
@@ -1047,7 +1049,7 @@ function speakHome(el) {
   });
   el.appendChild(grid);
 
-  el.appendChild(h('h3', { class: 'sub', text: 'Speaking lessons' }));
+  el.appendChild(h('h2', { class: 'sub', text: 'Speaking lessons' }));
   var ul = h('ol', { class: 'lessons speak-lessons' });
   allLessons().filter(function (l) { return l.type === 'speak'; }).forEach(function (l) {
     var d = isDone(l.id);
@@ -1065,7 +1067,7 @@ function speakTurn(el, sc) {
   var sp = SCRIPTS[sc.id], n = sp.turns.length, t = sp.turns[SPK.turn], last = SPK.turn === n - 1;
   el.appendChild(h('div', { class: 'scene-head' }, [
     h('button', { class: 'btn soft small', type: 'button', text: 'All conversations', onclick: leaveScene }),
-    h('h2', { text: sc.name }),
+    h('h1', { text: sc.name }),
     h('p', { class: 'setup muted', text: sp.setup })
   ]));
   el.appendChild(h('p', { class: 'turn-no kicker', text: 'Turn ' + (SPK.turn + 1) + ' of ' + n }));
@@ -1084,9 +1086,9 @@ function speakTurn(el, sc) {
   after.appendChild(h('button', { class: 'btn primary', type: 'button', text: 'Show a model answer', onclick: function () {
     clear(after);
     after.appendChild(h('section', { class: 'model-box' }, [
-      h('h3', { class: 'sub', text: 'A model answer' }),
+      h('h2', { class: 'sub', text: 'A model answer' }),
       h('div', { class: 'they-box' }, [h('p', { class: 'model', text: t.model }), audioBtn(t.model)]),
-      h('h3', { class: 'sub', text: 'Phrases to borrow' }),
+      h('h2', { class: 'sub', text: 'Phrases to borrow' }),
       h('ul', { class: 'useful' }, t.useful.map(function (p) { return h('li', { text: p }); })),
       h('p', { class: 'small muted', text: 'Play your recording and compare. The speaker button uses your device voice: it reads the words aloud, but it is not a model of how a native speaker sounds.' })
     ]));
@@ -1099,7 +1101,7 @@ function speakTurn(el, sc) {
 function speakDone(el, sc) {
   el.appendChild(h('div', { class: 'done' }, [
     h('div', { class: 'done-mark' }, [icon('check', 34)]),
-    h('h2', { text: 'Conversation complete' }),
+    h('h1', { text: 'Conversation complete' }),
     h('p', { class: 'muted', text: 'Now say the whole conversation again, a little faster, the way you would at work.' })
   ]));
   var vp = voicePrompt(sc);
@@ -1146,13 +1148,13 @@ function renderToday() {
   if (tip) tr.appendChild(h('div', { class: 'tipcard' }, [h('p', { class: 'kicker', text: 'Sound tip of the day' }), h('p', { text: tip })]));
 
   var bars = Core.weekBars(S.st.days, now), max = Math.max.apply(null, bars.map(function (b) { return b.n; }).concat([1]));
-  tr.appendChild(h('h3', { class: 'sub', text: 'This week' }));
+  tr.appendChild(h('h2', { class: 'sub', text: 'This week' }));
   var week = h('div', { class: 'week', role: 'img', 'aria-label': 'Words and lessons for each of the last seven days' });
   bars.forEach(function (b) {
     week.appendChild(h('div', { class: 'wd' + (b.today ? ' today' : '') }, [h('i', { style: 'height:' + Math.max(4, Math.round(56 * b.n / max)) + 'px' }), h('span', { text: b.label })]));
   });
   tr.appendChild(week);
-  if (c.total) { tr.appendChild(h('h3', { class: 'sub', text: 'Your words' })); tr.appendChild(renderMasteryBar(c.m, c.total)); }
+  if (c.total) { tr.appendChild(h('h2', { class: 'sub', text: 'Your words' })); tr.appendChild(renderMasteryBar(c.m, c.total)); }
   el.appendChild(settingsBlock());
 }
 
@@ -1427,7 +1429,7 @@ function stopStory() {
   var cur = doc.querySelector('.article .sp.speaking');
   if (cur) cur.classList.remove('speaking');
   var b = $('#st-listen');
-  if (b) { clear(b); b.appendChild(icon('sound', 18)); b.appendChild(h('span', { text: 'Listen' })); }
+  if (b) { clear(b); b.appendChild(icon('sound', 18)); b.appendChild(h('span', { text: 'Listen' })); b.setAttribute('aria-label', 'Listen to the story'); }
 }
 
 function playStory(x) {
@@ -1442,7 +1444,7 @@ function playStory(x) {
   if (!AUDIO.list.length) loadVoices();
   SP.on = true; var tok = ++SP.tok, k = 0, shown = -1;
   var b = $('#st-listen');
-  if (b) { clear(b); b.appendChild(icon('close', 18)); b.appendChild(h('span', { text: 'Stop' })); }
+  if (b) { clear(b); b.appendChild(icon('close', 18)); b.appendChild(h('span', { text: 'Stop' })); b.setAttribute('aria-label', 'Stop listening'); }
   try { speechSynthesis.cancel(); } catch (e) { /* ignore */ }
   function next() {
     if (!SP.on || tok !== SP.tok) return;
@@ -1471,13 +1473,13 @@ function paintStory() {
   clear(el);
   el.setAttribute('style', '--sc:' + storyAccent(i));
   var fill = h('i', { id: 'st-prog', style: 'width:0%' });
-  var listen = h('button', { class: 'btn soft small', type: 'button', id: 'st-listen', onclick: function () { if (SP.on) stopStory(); else playStory(x); } }, [icon('sound', 18), h('span', { text: 'Listen' })]);
+  var listen = h('button', { class: 'btn soft small', type: 'button', id: 'st-listen', 'aria-label': 'Listen to the story', onclick: function () { if (SP.on) stopStory(); else playStory(x); } }, [icon('sound', 18), h('span', { text: 'Listen' })]);
   function setSize(d) { SP.fs = Math.max(0, Math.min(2, SP.fs + d)); art.style.fontSize = ['1.05rem', '1.2rem', '1.4rem'][SP.fs]; }
   el.appendChild(h('div', { class: 'lbar st-bar' }, [
     h('button', { class: 'icon-btn', type: 'button', 'aria-label': 'Back to stories', onclick: function () { closeWord(); stopStory(); navigate('stories'); } }, [icon('close', 22)]),
     h('div', { class: 'track' }, [fill]),
-    h('button', { class: 'btn soft small st-sz', type: 'button', 'aria-label': 'Smaller text', text: 'A−', onclick: function () { setSize(-1); } }),
-    h('button', { class: 'btn soft small st-sz', type: 'button', 'aria-label': 'Larger text', text: 'A+', onclick: function () { setSize(1); } }),
+    h('button', { class: 'btn soft small st-sz', type: 'button', 'aria-label': 'A−, smaller text', text: 'A−', onclick: function () { setSize(-1); } }),
+    h('button', { class: 'btn soft small st-sz', type: 'button', 'aria-label': 'A+, larger text', text: 'A+', onclick: function () { setSize(1); } }),
     listen
   ]));
   var wrap = h('div', { class: 'st-wrap' });
@@ -1556,7 +1558,7 @@ function navigate(id) {
   var top = $('#top'), nav = $('#nav');
   if (top) top.hidden = full;
   if (nav) nav.hidden = full;
-  TABS.forEach(function (t) { var b = $('#tab-' + t[0]); if (b) { b.setAttribute('aria-selected', t[0] === id ? 'true' : 'false'); if (t[0] === id) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); } });
+  TABS.forEach(function (t) { var b = $('#tab-' + t[0]); if (b) { if (t[0] === id) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); } });
   if (id === 'today') renderToday();
   else if (id === 'path') renderPath();
   else if (id === 'stories') renderStories();

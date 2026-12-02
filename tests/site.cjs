@@ -446,6 +446,173 @@ scenario("backup", "Later puts the suggestion off for a few days", async (t) => 
   assert.strictEqual(await t.page.locator("#today .backup-nudge").count(), 0);
 });
 
+// ---------------------------------------------------------------- group: a11y (what a screen reader, a keyboard and a dark screen meet)
+// A full axe-core audit is run by hand (it is not a dependency of the site); these scenarios hold the findings it made.
+
+// a second visit in the same scenario: the browser tab remembers it was in the app, so forget that first
+const reenter = async (t) => { await t.page.evaluate(() => sessionStorage.clear()); await enterApp(t); };
+
+const oneH1 = async (t, where) => {
+  const n = await t.page.locator("#app h1:visible").count();
+  assert.strictEqual(n, 1, where + " has " + n + " level-one headings, wanted exactly 1");
+};
+
+// every visible button and link has a name, and when it has both a label and words on it the label contains the words
+const nameProblems = (page) => page.evaluate(() => {
+  const norm = (s) => " " + s.toLowerCase().replace(/[^\p{L}\p{N}−+]+/gu, " ").trim() + " ";
+  const out = [];
+  document.querySelectorAll("#app button, #app a[href], #app [role=button]").forEach((el) => {
+    if (!el.getClientRects().length || getComputedStyle(el).visibility === "hidden") return;
+    if (el.closest("details:not([open])") && !el.closest("summary")) return; // folded away, nobody meets it yet
+    const label = (el.getAttribute("aria-label") || "").trim();
+    const words = (el.innerText || "").trim();
+    if (!label && !words) out.push("no name: " + el.outerHTML.slice(0, 90));
+    else if (label && words && !norm(label).includes(norm(words))) out.push('"' + label + '" leaves out the words on it, "' + words + '"');
+  });
+  return out;
+});
+
+// the lowest contrast ratio of any text inside the selector, against the backgrounds really stacked behind it
+const worstContrast = (page, selector) => page.evaluate((sel) => {
+  const g = Object.assign(document.createElement("canvas"), { width: 1, height: 1 }).getContext("2d", { willReadFrequently: true });
+  const rgba = (css) => { g.clearRect(0, 0, 1, 1); g.fillStyle = css; g.fillRect(0, 0, 1, 1); const d = g.getImageData(0, 0, 1, 1).data; return [d[0], d[1], d[2], d[3] / 255]; };
+  const lum = ([r, gg, b]) => [r, gg, b].map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }).reduce((a, v, i) => a + v * [0.2126, 0.7152, 0.0722][i], 0);
+  const behind = (el) => {
+    const stack = [];
+    for (let n = el; n; n = n.parentElement) stack.unshift(rgba(getComputedStyle(n).backgroundColor));
+    return stack.reduce((under, c) => under.map((v, i) => c[i] * c[3] + v * (1 - c[3])), [255, 255, 255]);
+  };
+  let worst = { ratio: 99, text: "" };
+  for (const root of document.querySelectorAll(sel)) {
+    for (const el of [root, ...root.querySelectorAll("*")]) {
+      const own = [...el.childNodes].filter((n) => n.nodeType === 3 && n.textContent.trim()).map((n) => n.textContent.trim()).join(" ");
+      if (!own || !el.getClientRects().length) continue;
+      const cs = getComputedStyle(el);
+      const fg = rgba(cs.color), bg = behind(el);
+      const mixed = fg.slice(0, 3).map((v, i) => v * fg[3] + bg[i] * (1 - fg[3]));
+      const [a, b] = [lum(mixed), lum(bg)];
+      const ratio = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+      const px = parseFloat(cs.fontSize), large = px >= 24 || (px >= 18.66 && +cs.fontWeight >= 700);
+      const need = large ? 3 : 4.5;
+      if (ratio / need < worst.ratio / (worst.need || 1) || !worst.need) worst = { ratio, need, text: own.slice(0, 40) };
+    }
+  }
+  return worst;
+}, selector);
+
+scenario("a11y", "the landing page has one main landmark between its header and footer", async (t) => {
+  await t.page.goto(t.base + ENTRY, { waitUntil: "domcontentloaded" });
+  assert.strictEqual(await t.page.locator("#landing main").count(), 1);
+  assert.strictEqual(await t.page.locator("#landing main #lx-top").count(), 1, "the hero belongs inside main");
+  assert.strictEqual(await t.page.locator("#landing main .lx-cta").count(), 1, "the last section belongs inside main");
+  assert.strictEqual(await t.page.locator("#landing main header, #landing main footer").count(), 0);
+});
+
+scenario("a11y", "the tab bar says which screen is open with aria-current, and still looks different", async (t) => {
+  await enterApp(t);
+  assert.strictEqual(await t.page.locator(".tab[aria-selected]").count(), 0, "aria-selected belongs to role=tab, these are buttons");
+  assert.strictEqual(await t.page.locator('.tab[aria-current="page"]').count(), 1);
+  const look = (id) => t.page.evaluate((i) => { const s = getComputedStyle(document.getElementById("tab-" + i)); return s.color + "|" + s.backgroundColor; }, id);
+  const before = await look("path");
+  await t.page.locator("#tab-path").click();
+  await t.page.waitForSelector('#tab-path[aria-current="page"]');
+  assert.strictEqual(await t.page.locator('.tab[aria-current="page"]').count(), 1);
+  assert.notStrictEqual(await look("path"), before, "the open tab should be highlighted");
+  assert.notStrictEqual(await look("path"), await look("today"), "the open tab should differ from the others");
+});
+
+scenario("a11y", "every tab screen has exactly one level-one heading", async (t) => {
+  await enterApp(t);
+  for (const id of ["today", "path", "stories", "words", "speak"]) {
+    await t.page.locator("#tab-" + id).click();
+    await t.page.waitForSelector("#" + id + ":not([hidden]) h1");
+    await oneH1(t, id);
+  }
+});
+
+scenario("a11y", "a conversation, a story, a lesson and a review each have exactly one level-one heading", async (t) => {
+  await openSpeak(t);
+  await t.page.locator("#speak button.scene-card").first().click();
+  await t.page.waitForSelector("#speak .scene-head");
+  await oneH1(t, "a conversation");
+  await reenter(t);
+  await t.page.locator("#tab-stories").click();
+  await t.page.locator("#stories button.scard").first().click();
+  await t.page.waitForSelector("#story .st-title");
+  await oneH1(t, "a story");
+  await reenter(t);
+  await t.page.locator("#today .prow").first().click();
+  await t.page.waitForSelector("#lesson .lbar");
+  await oneH1(t, "a lesson");
+  await finishLesson(t.page);
+  await oneH1(t, "the end of a lesson");
+  await t.page.getByRole("button", { name: /^Back to/ }).click();
+  await t.page.waitForSelector("#today:not([hidden]) .hero h1");
+  await t.page.locator("#today .prow").nth(1).click();
+  await t.page.waitForSelector("#review .lbar");
+  await oneH1(t, "a review");
+});
+
+scenario("a11y", "the progress bar in a lesson and in a review has a name and a value", async (t) => {
+  await enterApp(t);
+  await t.page.locator("#today .prow").first().click();
+  await t.page.waitForSelector("#lesson .lbar");
+  const bar = t.page.locator('#lesson [role="progressbar"]');
+  assert.strictEqual(await bar.count(), 1);
+  assert.match(await bar.getAttribute("aria-label"), /progress/i);
+  await finishLesson(t.page);
+  await t.page.getByRole("button", { name: /^Back to/ }).click();
+  await t.page.waitForSelector("#today:not([hidden]) .hero h1");
+  await t.page.locator("#today .prow").nth(1).click();
+  await t.page.waitForSelector("#review .lbar");
+  const rbar = t.page.locator('#review [role="progressbar"]');
+  assert.strictEqual(await rbar.count(), 1, "the review bar is a progress bar too");
+  assert.match(await rbar.getAttribute("aria-label"), /progress/i);
+  assert.ok((await rbar.getAttribute("aria-valuemax")) && (await rbar.getAttribute("aria-valuenow")) !== null);
+});
+
+scenario("a11y", "on a phone every button has a name, and a label never drops the words written on the button", async (t) => {
+  await enterApp(t);
+  const all = [];
+  const visit = async (where) => { for (const p of await nameProblems(t.page)) all.push(where + ": " + p); };
+  for (const id of ["today", "path", "stories", "words", "speak"]) {
+    await t.page.locator("#tab-" + id).click();
+    await t.page.waitForSelector("#" + id + ":not([hidden]) h1");
+    await visit(id);
+  }
+  await t.page.locator("#tab-stories").click();
+  await t.page.locator("#stories button.scard").first().click();
+  await t.page.waitForSelector("#story .st-title");
+  await visit("story");
+  assert.strictEqual(await t.page.getByRole("button", { name: /Listen/ }).count() >= 1, true, "the Listen button keeps a name on a phone");
+  await reenter(t);
+  await t.page.locator("#today .prow").first().click();
+  await t.page.waitForSelector("#lesson .lbar");
+  for (let i = 0; i < 4; i++) {
+    await visit("lesson step " + (i + 1));
+    const next = t.page.locator("#lesson .ex-foot .btn.primary, #lesson .wcard.big ~ .ex-foot .btn.primary");
+    if (!(await next.count())) break;
+    await next.first().click();
+  }
+  const found = [...new Set(all)];
+  assert.ok(!found.length, "name problems: " + found.join(" ;; "));
+});
+
+scenario("a11y", "in dark mode small text stays readable (4.5:1) on the tinted boxes", async (t) => {
+  await t.page.emulateMedia({ colorScheme: "dark" });
+  await enterApp(t);
+  await t.page.locator("#tab-path").click();
+  await t.page.waitForSelector("#path .lesson.current .ltag");
+  const row = await worstContrast(t.page, "#path .lesson.current");
+  assert.ok(row.ratio >= row.need, "the lesson you are on: " + row.ratio.toFixed(2) + ":1 for '" + row.text + "'");
+  await t.page.locator("#tab-speak").click();
+  await t.page.locator("#speak button.scene-card").first().click();
+  await t.page.getByRole("button", { name: /Show a model answer/ }).click();
+  await t.page.waitForSelector("#speak .model-box");
+  const box = await worstContrast(t.page, "#speak .model-box");
+  assert.ok(box.ratio >= box.need, "the model answer box: " + box.ratio.toFixed(2) + ":1 for '" + box.text + "'");
+}, { desktop: true });
+
 // ---------------------------------------------------------------- runner
 
 async function main() {
@@ -474,7 +641,7 @@ async function main() {
       console.log("PASS  [" + s.group + "] " + s.name);
     } catch (err) {
       failures.push(s.name);
-      console.log("FAIL  [" + s.group + "] " + s.name + "\n      " + String(err.message).split("\n")[0].slice(0, 300));
+      console.log("FAIL  [" + s.group + "] " + s.name + "\n      " + String(err.message).split("\n")[0].slice(0, 700));
     }
     await ctx.close();
   }
