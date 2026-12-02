@@ -366,6 +366,99 @@ export const Core = (function () {
     return out;
   }
 
+  /* ---------- backup and restore: a file the learner keeps, so a browser that clears its data cannot take the progress with it ---------- */
+  var BACKUP_MAX = 5 * 1024 * 1024;
+  var BAD_KEYS = { '__proto__': 1, 'constructor': 1, 'prototype': 1 };
+  var DAY_KEY = /^\d{4}-\d{2}-\d{2}$/;
+  var CARD_STATES = ['new', 'learn', 'review'];
+  var TS_MAX = 8.64e15;
+
+  function num(x, lo, hi, fallback) {
+    var n = typeof x === 'number' || (typeof x === 'string' && x.trim() !== '') ? Number(x) : NaN;
+    return Number.isFinite(n) && n >= lo && n <= hi ? n : fallback;
+  }
+  function str(x, max) { return typeof x === 'string' ? x.slice(0, max) : ''; }
+  function entries(map, keep) {
+    var out = {};
+    if (!isObj(map)) return out;
+    Object.keys(map).slice(0, 50000).forEach(function (k) {
+      if (BAD_KEYS[k] || k.length > 80) return;
+      var v = keep(map[k], k);
+      if (v !== undefined) out[k] = v;
+    });
+    return out;
+  }
+  /* the same shape as normalizeState gives, with every entry checked, so nothing on screen can break on a damaged file */
+  function cleanState(raw) {
+    var st = normalizeState(raw);
+    st.u = num(st.u, 0, TS_MAX, 0);
+    st.cards = entries(st.cards, function (c) {
+      if (!isObj(c)) return undefined;
+      return {
+        e: num(c.e, 1, 10, 2.5), i: num(c.i, 0, 1e5, 0), r: num(c.r, 0, 1e6, 0), l: num(c.l, 0, 1e6, 0),
+        d: num(c.d, 0, TS_MAX, 0), t: num(c.t, 0, TS_MAX, 0), s: CARD_STATES.indexOf(c.s) >= 0 ? c.s : 'new'
+      };
+    });
+    st.lessons = entries(st.lessons, function (l) {
+      return isObj(l) ? { n: num(l.n, 0, 1e6, 0), s: num(l.s, 0, 1000, 0), d: num(l.d, 0, TS_MAX, 0) } : undefined;
+    });
+    st.days = entries(st.days, function (d, k) {
+      return DAY_KEY.test(k) && isObj(d) ? { ls: num(d.ls, 0, 1e5, 0), rv: num(d.rv, 0, 1e5, 0), nw: num(d.nw, 0, 1e5, 0), sp: num(d.sp, 0, 1e5, 0) } : undefined;
+    });
+    st.stories = entries(st.stories, function (t) { var n = num(t, 1, TS_MAX, 0); return n ? n : undefined; });
+    st.known = entries(st.known, function (v) { return v === 1 ? 1 : undefined; });
+    st.tried = entries(st.tried, function (v) { var n = num(v, 0, TS_MAX, -1); return n >= 0 ? n : undefined; });
+    st.custom = st.custom.filter(function (c) { return isObj(c) && typeof c.id === 'string' && c.id && c.id.length <= 64 && typeof c.w === 'string' && c.w; }).slice(0, 5000).map(function (c) {
+      return { id: c.id, w: str(c.w, 80), pos: str(c.pos, 40), ipa: str(c.ipa, 120), syl: str(c.syl, 120), def: str(c.def, 500), ex: str(c.ex, 500), note: str(c.note, 500) };
+    });
+    st.fixes = [];
+    return st;
+  }
+  function counts(st) {
+    var done = Object.keys(st.lessons).filter(function (id) { return st.lessons[id] && st.lessons[id].d; }).length;
+    return { lessons: done, words: Object.keys(st.cards).length, stories: Object.keys(st.stories).length };
+  }
+  function hasProgress(st) {
+    if (!st) return false;
+    var c = counts(normalizeState(st));
+    var days = isObj(st.days) ? st.days : {};
+    return c.lessons + c.words + c.stories + (Array.isArray(st.custom) ? st.custom.length : 0) > 0 || Object.keys(days).some(function (k) { return active(days[k]); });
+  }
+  function makeBackup(st, theme, now) {
+    return { app: 'cadenza', format: 1, exportedAt: new Date(now).toISOString(), theme: theme === 'light' || theme === 'dark' ? theme : 'auto', state: normalizeState(st) };
+  }
+  function looksLikeState(o) {
+    return o.app === undefined && ['cards', 'lessons', 'days', 'stories', 'known', 'custom'].some(function (k) { return isObj(o[k]) || Array.isArray(o[k]); });
+  }
+  function parseBackup(text) {
+    if (typeof text !== 'string') return { ok: false, reason: 'not-json' };
+    if (text.length > BACKUP_MAX) return { ok: false, reason: 'too-big' };
+    if (!text.trim()) return { ok: false, reason: 'empty' };
+    var data;
+    try { data = JSON.parse(text); } catch (e) { return { ok: false, reason: 'not-json' }; }
+    if (!isObj(data)) return { ok: false, reason: 'not-backup' };
+    var raw, theme = 'auto', at = null;
+    if (data.app === 'cadenza') {
+      if (typeof data.format === 'number' && data.format > 1) return { ok: false, reason: 'newer-format' };
+      if (data.format !== 1 || !isObj(data.state)) return { ok: false, reason: 'not-backup' };
+      raw = data.state;
+      if (data.theme === 'light' || data.theme === 'dark') theme = data.theme;
+      if (typeof data.exportedAt === 'string' && !isNaN(Date.parse(data.exportedAt))) at = data.exportedAt;
+    } else if (looksLikeState(data)) {
+      raw = data; // a progress file saved by the first prototype
+    } else {
+      return { ok: false, reason: 'not-backup' };
+    }
+    var st = cleanState(raw);
+    return { ok: true, state: st, theme: theme, exportedAt: at, counts: counts(st) };
+  }
+  function backupDue(st, last, now) {
+    if (!hasProgress(st)) return false;
+    if (!last) return true;
+    return last <= now && now - last >= 7 * DAY;
+  }
+  function backupName(now) { return 'cadenza-progress-' + dayKey(now) + '.json'; }
+
   return {
     MIN: MIN, DAY: DAY,
     dayKey: dayKey, startOfDay: startOfDay, addDays: addDays,
@@ -375,7 +468,8 @@ export const Core = (function () {
     editDistance: editDistance, checkTyped: checkTyped, gradeFill: gradeFill, diffWords: diffWords, makeChoices: makeChoices,
     toCSV: toCSV, parseDelimited: parseDelimited, importRows: importRows, ankiTSV: ankiTSV,
     streak: streak, weekBars: weekBars, mastery: mastery, keepMissing: keepMissing, rotate: rotate,
-    parseSyl: parseSyl, normalizeState: normalizeState, pickNewer: pickNewer, compactDays: compactDays
+    parseSyl: parseSyl, normalizeState: normalizeState, pickNewer: pickNewer, compactDays: compactDays,
+    hasProgress: hasProgress, makeBackup: makeBackup, parseBackup: parseBackup, backupDue: backupDue, backupName: backupName
   };
 })();
 export default Core;

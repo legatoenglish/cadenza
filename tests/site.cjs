@@ -5,6 +5,7 @@
 //   TEST_GROUPS=core,offsite node tests/site.cjs           only these groups (default: all)
 //   SITE_ENTRY=prototype/index.v9.html node tests/site.cjs  baseline: the single-file prototype
 const assert = require("assert");
+const fs = require("fs");
 const path = require("path");
 const { chromium } = require("playwright");
 const { startServer } = require("./lib/server.cjs");
@@ -367,6 +368,82 @@ scenario("pwa", "opened from the home screen it starts on Today, and the browser
   await page2.goto(t.base, { waitUntil: "domcontentloaded" });
   assert.strictEqual(await page2.locator("html.mode-home").count(), 1);
   await page2.close();
+});
+
+// ---------------------------------------------------------------- group: backup (progress is a file the learner keeps)
+
+async function oneLessonDone(t) {
+  await t.page.locator("#today .prow").first().click();
+  await t.page.waitForSelector("#lesson .lbar");
+  await finishLesson(t.page);
+  await t.page.getByRole("button", { name: /^Back to/ }).click();
+  await t.page.waitForSelector("#today:not([hidden]) .hero h1");
+}
+const openSettings = (page) => page.evaluate(() => { document.querySelector("#today details.settings").open = true; });
+
+scenario("backup", "a backup can be downloaded, and restored after the browser forgets everything", async (t) => {
+  await enterApp(t);
+  await oneLessonDone(t);
+  await openSettings(t.page);
+  assert.match(await t.page.locator(".backup .backup-when").innerText(), /No backup yet/);
+  const [download] = await Promise.all([t.page.waitForEvent("download"), t.page.locator(".backup").getByRole("button", { name: "Back up now" }).click()]);
+  assert.match(download.suggestedFilename(), /^cadenza-progress-\d{4}-\d{2}-\d{2}\.json$/);
+  const file = await download.path();
+  const b = JSON.parse(fs.readFileSync(file, "utf8"));
+  assert.strictEqual(b.app, "cadenza");
+  assert.strictEqual(Object.keys(b.state.lessons).length, 1);
+  assert.match(await t.page.locator(".backup .backup-when").innerText(), /Last backup: today/);
+
+  await t.page.evaluate(() => localStorage.clear());
+  await t.page.reload({ waitUntil: "domcontentloaded" });
+  await t.page.waitForSelector("#today .hero h1");
+  assert.match(await t.page.locator("#today h1").innerText(), /Start your streak/);
+
+  await openSettings(t.page);
+  await t.page.locator(".backup input[type=file]").setInputFiles(file);
+  const dialog = t.page.getByRole("alertdialog");
+  await dialog.waitFor();
+  assert.match(await dialog.innerText(), /1 lesson/);
+  await dialog.getByRole("button", { name: "Restore" }).click();
+  await t.page.waitForFunction(() => /1-day streak/.test(document.querySelector("#today h1")?.textContent || ""));
+  const s = await saved(t.page);
+  assert.strictEqual(Object.keys(s.lessons).length, 1);
+  assert(Object.values(s.lessons)[0].d, "the restored lesson is still marked done");
+});
+
+scenario("backup", "a file that is not a backup is refused and nothing changes", async (t) => {
+  await enterApp(t);
+  await oneLessonDone(t);
+  const before = await saved(t.page);
+  await openSettings(t.page);
+  await t.page.locator(".backup input[type=file]").setInputFiles({ name: "notes.txt", mimeType: "text/plain", buffer: Buffer.from("just some words") });
+  await t.page.waitForFunction(() => document.querySelector(".backup .backup-status")?.textContent.trim().length > 0);
+  assert.match(await t.page.locator(".backup .backup-status").innerText(), /not a Cadenza backup/i);
+  assert.strictEqual(await t.page.getByRole("alertdialog").count(), 0);
+  assert.deepStrictEqual(await saved(t.page), before);
+});
+
+scenario("backup", "Today suggests a backup once there is progress, and stops once one is made", async (t) => {
+  await enterApp(t);
+  assert.strictEqual(await t.page.locator("#today .backup-nudge").count(), 0, "nothing to lose yet");
+  await oneLessonDone(t);
+  const nudge = t.page.locator("#today .backup-nudge");
+  await nudge.waitFor();
+  await Promise.all([t.page.waitForEvent("download"), nudge.getByRole("button", { name: "Back up now" }).click()]);
+  await t.page.waitForFunction(() => !document.querySelector("#today .backup-nudge"));
+  await t.page.reload({ waitUntil: "domcontentloaded" });
+  await t.page.waitForSelector("#today .hero h1");
+  assert.strictEqual(await t.page.locator("#today .backup-nudge").count(), 0);
+});
+
+scenario("backup", "Later puts the suggestion off for a few days", async (t) => {
+  await enterApp(t);
+  await oneLessonDone(t);
+  await t.page.locator("#today .backup-nudge").getByRole("button", { name: "Later" }).click();
+  await t.page.waitForFunction(() => !document.querySelector("#today .backup-nudge"));
+  await t.page.reload({ waitUntil: "domcontentloaded" });
+  await t.page.waitForSelector("#today .hero h1");
+  assert.strictEqual(await t.page.locator("#today .backup-nudge").count(), 0);
 });
 
 // ---------------------------------------------------------------- runner

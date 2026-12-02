@@ -736,3 +736,17 @@ html.mode-home #update-bar { bottom: calc(14px + env(safe-area-inset-bottom)); }
 .lx-foot nav a:focus-visible { outline-color: #FFD84D; }
 .settings .links a { color: var(--cobalt); }
 
+/* ---------- backup ---------- */
+.backup { margin: 14px 0 6px; padding-top: 6px; border-top: 1px solid var(--line); }
+.backup .sub { margin: 8px 0 0; }
+.backup p { margin: 0; }
+.backup-when { font-weight: 600; }
+.backup-status:empty { display: none; }
+.backup-status { color: var(--bad); }
+.file-btn { position: relative; cursor: pointer; }
+.file-btn input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; font-size: 0; }
+.file-btn:focus-within { outline: 3px solid var(--focus, var(--cobalt)); outline-offset: 2px; }
+.backup-nudge { margin-top: 14px; padding: 14px 16px; border-radius: 16px; background: color-mix(in srgb, var(--marker) 26%, var(--card)); border: 2px solid color-mix(in srgb, var(--marker) 60%, var(--line)); display: flex; flex-direction: column; gap: 6px; }
+.backup-nudge p { margin: 0; }
+.backup-nudge .row { margin-top: 6px; }
+

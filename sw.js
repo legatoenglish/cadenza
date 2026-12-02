@@ -4,7 +4,7 @@
    so a lesson is never swapped for a different one halfway through. */
 
 /* stamp:begin */
-const VERSION = '4cdde52ea038';
+const VERSION = '4b57b971c79f';
 const FILES = [
   "index.html",
   "404.html",

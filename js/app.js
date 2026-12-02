@@ -233,7 +233,10 @@ function completeLesson(id, score) {
   S.st.lessons[id] = L;
   bumpDay('ls', 1);
   bump();
+  if (Object.keys(S.st.lessons).filter(isDone).length === 1) keepStorage();
 }
+/* asks the browser not to clear this site's saved progress when it is short of space */
+function keepStorage() { try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) { /* ignore */ } }
 function nextLesson() { return allLessons().filter(function (l) { return !isDone(l.id); })[0] || null; }
 function unitProgress(u) {
   var done = u.lessons.filter(function (l) { return isDone(l.id); }).length;
@@ -261,9 +264,9 @@ function downloadFile(filename, text, type) {
     return true;
   } catch (e) { return false; }
 }
-function exportFile(slot, filename, text) {
+function exportFile(slot, filename, text, type, onSaved) {
   clear(slot);
-  if (downloadFile(filename, text)) { toast('Saved ' + filename); return; }
+  if (downloadFile(filename, text, type)) { toast('Saved ' + filename); if (onSaved) onSaved(); return; }
   var ta = h('textarea', { class: 'field-box mono', readonly: '', rows: '6', 'aria-label': 'File contents' });
   ta.value = text;
   slot.appendChild(h('div', { class: 'stack' }, [
@@ -1135,7 +1138,9 @@ function renderToday() {
   plan.appendChild(planRow(2, 'Review your words', rvSub, !!day.rv && !c.due, c.due + c.fresh ? function () { startReview(); } : function () { navigate('words'); }));
   plan.appendChild(planRow(3, 'Say it out loud', day.sp ? 'Done today. Practise another conversation' : 'Record yourself in a work conversation', !!day.sp, function () { navigate('speak'); }));
   var tg = h('div', { class: 'tgrid' }), tr = h('div', { class: 'tright' });
-  tg.appendChild(h('div', { class: 'tleft' }, [plan])); tg.appendChild(tr); el.appendChild(tg);
+  var left = h('div', { class: 'tleft' }, [plan]), nudge = backupNudge();
+  if (nudge) left.appendChild(nudge);
+  tg.appendChild(left); tg.appendChild(tr); el.appendChild(tg);
 
   var tip = Core.rotate(COURSE.tips, now);
   if (tip) tr.appendChild(h('div', { class: 'tipcard' }, [h('p', { class: 'kicker', text: 'Sound tip of the day' }), h('p', { text: tip })]));
@@ -1160,6 +1165,105 @@ function planRow(n, title, sub, done, fn) {
   return b;
 }
 
+/* ---------- backup: a file the learner keeps, so a browser that clears its data cannot take the progress with it ---------- */
+var BACKUP_KEY = 'c1-path:backup';
+function backupMeta() {
+  try {
+    var m = JSON.parse(localStorage.getItem(BACKUP_KEY) || 'null');
+    return m && typeof m === 'object' ? { at: Number(m.at) || 0, snooze: Number(m.snooze) || 0 } : { at: 0, snooze: 0 };
+  } catch (e) { return { at: 0, snooze: 0 }; }
+}
+function saveBackupMeta(m) { try { localStorage.setItem(BACKUP_KEY, JSON.stringify(m)); } catch (e) { /* ignore */ } }
+function backupWhen(at, now) {
+  if (!at) return 'No backup yet.';
+  var days = Math.round((Core.startOfDay(now) - Core.startOfDay(at)) / Core.DAY);
+  if (days <= 0) return 'Last backup: today.';
+  if (days === 1) return 'Last backup: yesterday.';
+  return 'Last backup: ' + days + ' days ago.';
+}
+function makeBackupFile(slot, after) {
+  var now = Date.now();
+  exportFile(slot, Core.backupName(now), JSON.stringify(Core.makeBackup(S.st, loadTheme(), now)), 'application/json', function () {
+    saveBackupMeta({ at: now, snooze: 0 });
+    if (after) after(now);
+  });
+}
+var BACKUP_WHY = {
+  'empty': 'That file is empty.',
+  'too-big': 'That file is too large to be a Cadenza backup.',
+  'not-json': 'That is not a Cadenza backup. Choose the .json file you saved with Back up now.',
+  'not-backup': 'That is not a Cadenza backup. Choose the .json file you saved with Back up now.',
+  'newer-format': 'That backup was made by a newer version of Cadenza. Reload this page to update, then try again.'
+};
+function readFileText(file) {
+  if (file.text) return file.text();
+  return new Promise(function (resolve, reject) {
+    var r = new FileReader();
+    r.onload = function () { resolve(String(r.result)); };
+    r.onerror = function () { reject(r.error); };
+    r.readAsText(file);
+  });
+}
+function restoreFrom(file, status) {
+  status.textContent = '';
+  if (file.size > 5 * 1024 * 1024) { status.textContent = BACKUP_WHY['too-big']; return; }
+  readFileText(file).then(function (text) {
+    var r = Core.parseBackup(text);
+    if (!r.ok) { status.textContent = BACKUP_WHY[r.reason] || BACKUP_WHY['not-backup']; return; }
+    askConfirm({
+      title: 'Restore this backup?',
+      body: 'It has ' + plural(r.counts.lessons, 'lesson') + ' finished, ' + plural(r.counts.words, 'word') + ' and ' + plural(r.counts.stories, 'story', 'stories') + '. The progress on this device will be replaced.',
+      yes: 'Restore',
+      onYes: function () { applyBackup(r); }
+    });
+  }, function () { status.textContent = 'That file could not be read.'; });
+}
+function applyBackup(r) {
+  S.st = r.state;
+  S.st.u = Date.now();
+  lsPut(S.st);
+  setTheme(r.theme);
+  saveBackupMeta({ at: r.exportedAt ? Date.parse(r.exportedAt) : Date.now(), snooze: 0 });
+  resetCards();
+  loadVoices();
+  renderToday();
+  toast('Progress restored');
+}
+function backupBlock() {
+  var when = h('p', { class: 'backup-when small', text: backupWhen(backupMeta().at, Date.now()) });
+  var status = h('p', { class: 'backup-status small', role: 'status' });
+  var slot = h('div', { class: 'backup-slot' });
+  var input = h('input', { type: 'file', accept: '.json,application/json', 'aria-label': 'Restore from a backup file' });
+  input.addEventListener('change', function () { var f = input.files && input.files[0]; if (f) restoreFrom(f, status); input.value = ''; });
+  return h('div', { class: 'backup stack' }, [
+    h('h3', { class: 'sub', text: 'Back up your progress' }),
+    h('p', { class: 'small muted', text: 'Your progress lives in this browser. If the browser clears its data, it is gone. A backup file brings it back, on this device or another.' }),
+    when,
+    h('div', { class: 'row' }, [
+      h('button', { class: 'btn', type: 'button', text: 'Back up now', onclick: function () { makeBackupFile(slot, function (at) { when.textContent = backupWhen(at, at); var n = $('#today .backup-nudge'); if (n) n.remove(); }); } }),
+      h('label', { class: 'btn soft file-btn' }, ['Restore from a file', input])
+    ]),
+    slot,
+    status
+  ]);
+}
+/* on Today, once there is progress to lose and no backup in the last week */
+function backupNudge() {
+  var meta = backupMeta(), now = Date.now();
+  if (!Core.backupDue(S.st, meta.at, now) || now < meta.snooze) return null;
+  var slot = h('div', { class: 'backup-slot' });
+  var box = h('section', { class: 'backup-nudge', 'aria-label': 'Back up your progress' }, [
+    h('strong', { text: 'Back up your progress' }),
+    h('p', { class: 'small', text: meta.at ? 'Your last backup is more than a week old.' : 'Your progress is saved only in this browser. A backup file lets you restore it if the browser clears its data.' }),
+    h('div', { class: 'row' }, [
+      h('button', { class: 'btn small', type: 'button', text: 'Back up now', onclick: function () { makeBackupFile(slot, function () { box.remove(); }); } }),
+      h('button', { class: 'btn soft small', type: 'button', text: 'Later', onclick: function () { saveBackupMeta({ at: meta.at, snooze: now + 3 * Core.DAY }); box.remove(); } })
+    ]),
+    slot
+  ]);
+  return box;
+}
+
 function settingsBlock() {
   var wrap = h('details', { class: 'settings' }, [h('summary', { text: 'Settings' })]);
   function sel(label, opts, cur, on) {
@@ -1178,6 +1282,7 @@ function settingsBlock() {
       wrap.appendChild(sel('Voice', vs, AUDIO.voice ? AUDIO.voice.name : '', function (v) { S.st.settings.voice = v; bump(); loadVoices(); sayText('Hello, this is my voice.'); }));
     }
   }
+  wrap.appendChild(backupBlock());
   wrap.appendChild(h('p', { class: 'small muted', text: 'Your progress is saved on this device only. Once the site has loaded, lessons, stories and words work offline in most browsers.' }));
   wrap.appendChild(h('p', { class: 'small muted', text: 'Pronunciations come from the CMU Pronouncing Dictionary (Carnegie Mellon University). The speaker buttons use your device\'s American English voice. Lessons are written for this site.' }));
   wrap.appendChild(h('p', { class: 'small links' }, [
