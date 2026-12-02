@@ -1,6 +1,6 @@
 # Design change: real speakers, no synthetic voices
 
-Change to the approved design (draft 3, `2026-12-01-cadenza-c1-journey-design.md`) · 2026-12-02 · **Status: draft, waiting for the owner's approval**
+Change to the approved design (draft 3, `2026-12-01-cadenza-c1-journey-design.md`) · 2026-12-02 · **Status: approved by the owner on 2026-12-02 ("all of them are good": VOA, NASA and MIT are all accepted as styles to shadow)**
 
 Draft 3 (section 5B) said that if no open voice was good enough, the plan would move towards real recordings and Claude would come back to the owner first. That is what happened.
 
