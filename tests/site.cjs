@@ -1,0 +1,220 @@
+"use strict";
+// Site tests, run in Chromium against a local copy of the site served the way GitHub Pages
+// serves it (under /cadenza/).
+//   NODE_PATH=/opt/npm-tools/node_modules node tests/site.cjs
+//   TEST_GROUPS=core,offsite node tests/site.cjs           only these groups (default: all)
+//   SITE_ENTRY=prototype/index.v9.html node tests/site.cjs  baseline: the single-file prototype
+const assert = require("assert");
+const path = require("path");
+const { chromium } = require("playwright");
+const { startServer } = require("./lib/server.cjs");
+
+const ENTRY = process.env.SITE_ENTRY || "";
+const BASELINE = ENTRY !== "";
+const GROUPS = (process.env.TEST_GROUPS || "all").split(",");
+const ROOT = path.join(__dirname, "..");
+const STORE = "c1-path:v1:local";
+
+const scenarios = [];
+function scenario(group, name, fn, opts = {}) {
+  scenarios.push({ group, name, fn, opts });
+}
+
+// ---------------------------------------------------------------- helpers
+
+async function enterApp(t) {
+  await t.page.goto(t.base + ENTRY, { waitUntil: "domcontentloaded" });
+  await t.page.locator("#lx-top [data-go]").first().click();
+  await t.page.waitForSelector("html.mode-learn");
+  await t.page.waitForSelector("#today .hero h1");
+}
+
+// Plays a lesson to its end by reading the screen, the way a learner would.
+async function finishLesson(page) {
+  const L = page.locator("#lesson");
+  for (let i = 0; i < 200; i++) {
+    if (await L.locator(".done").count()) return;
+    if (await L.locator(".fb").count()) { await L.locator(".ex-foot .btn.primary").click(); continue; }
+    if (await L.locator(".ex-mc .opt, .ex-hear .opt").count()) { await L.locator(".opt").first().click(); continue; }
+    if (await L.locator(".ex-fill").count()) {
+      await L.locator("input.field").fill("zzz");
+      await L.locator(".ex-fill .btn.primary").click();
+      continue;
+    }
+    if (await L.locator(".ex-order").count()) {
+      while (await L.locator(".chips.bank .chip").count()) await L.locator(".chips.bank .chip").first().click();
+      await L.locator(".ex-order .btn.primary").click();
+      continue;
+    }
+    if (await L.locator(".ex-say").count()) { await L.getByRole("button", { name: "Skip" }).click(); continue; }
+    if (await L.locator(".wcard.big").count()) { await L.getByRole("button", { name: "Got it" }).click(); continue; }
+    const next = L.locator(".ex-foot .btn.primary");
+    if (await next.count()) { await next.first().click(); continue; }
+    throw new Error("lesson is stuck on: " + (await L.innerText()).replace(/\s+/g, " ").slice(0, 200));
+  }
+  throw new Error("lesson did not finish");
+}
+
+const saved = (page) => page.evaluate((k) => JSON.parse(localStorage.getItem(k) || "null"), STORE);
+
+// ---------------------------------------------------------------- group: core (the prototype's behaviour, kept)
+
+scenario("core", "the landing page loads, stays unlisted and offers a way in", async (t) => {
+  await t.page.goto(t.base + ENTRY, { waitUntil: "domcontentloaded" });
+  assert(await t.page.locator("#landing").isVisible(), "landing page should be visible first");
+  assert.strictEqual(await t.page.title(), "Cadenza");
+  assert.match(await t.page.locator('meta[name="robots"]').getAttribute("content"), /noindex/);
+  assert(await t.page.locator("#lx-top [data-go]").count() >= 1, "hero needs a start button");
+  assert(await t.page.evaluate(() => document.documentElement.classList.contains("mode-home")));
+});
+
+scenario("core", "Start learning opens the app on Today with three steps and five tabs", async (t) => {
+  await enterApp(t);
+  assert.match(await t.page.locator("#today .hero h1").innerText(), /streak/i);
+  assert.strictEqual(await t.page.locator("#today .prow").count(), 3);
+  for (const id of ["today", "path", "stories", "words", "speak"]) {
+    assert.strictEqual(await t.page.locator("#tab-" + id).count(), 1, "tab " + id);
+  }
+});
+
+scenario("core", "every tab shows its own screen with its content", async (t) => {
+  await enterApp(t);
+  const expect = { path: /Run the meeting/, stories: /The Gift of the Magi[\s\S]*The Story of an Hour[\s\S]*The Tell-Tale Heart/, words: /435 words and phrases/, speak: /\S/ };
+  for (const id of ["path", "stories", "words", "speak", "today"]) {
+    await t.page.locator("#tab-" + id).click();
+    assert(await t.page.locator("#" + id).isVisible(), id + " should be visible");
+    const text = await t.page.locator("#" + id).innerText();
+    assert(text.length > 100, id + " should have content");
+    if (expect[id]) assert.match(text, expect[id], id);
+    for (const other of ["today", "path", "stories", "words", "speak"]) {
+      if (other !== id) assert(!(await t.page.locator("#" + other).isVisible()), other + " should be hidden on " + id);
+    }
+  }
+});
+
+scenario("core", "a lesson can be finished and the progress survives a reload", async (t) => {
+  await enterApp(t);
+  await t.page.locator("#today .prow").first().click();
+  await t.page.waitForSelector("#lesson .lbar");
+  await finishLesson(t.page);
+  assert.match(await t.page.locator("#lesson .done").innerText(), /Lesson complete/);
+  const s = await saved(t.page);
+  assert(s && Object.keys(s.lessons).length === 1, "one lesson saved");
+  assert(Object.values(s.lessons)[0].d, "the lesson is marked done");
+  await t.page.getByRole("button", { name: /^Back to/ }).click();
+  await t.page.reload({ waitUntil: "domcontentloaded" });
+  await t.page.waitForFunction(() => /1-day streak/.test(document.querySelector("#today h1")?.textContent || ""));
+  await t.page.locator("#tab-words").click();
+  assert.match(await t.page.locator("#words").innerText(), /In your review\s*[1-9]/);
+});
+
+scenario("core", "a story opens in the reader and Escape goes back", async (t) => {
+  await enterApp(t);
+  await t.page.locator("#tab-stories").click();
+  await t.page.locator(".scard", { hasText: "The Story of an Hour" }).click();
+  await t.page.waitForSelector("#story", { state: "visible" });
+  const text = await t.page.locator("#story").innerText();
+  assert.match(text, /Mallard/);
+  assert(await t.page.locator("#story p").count() >= 10, "the story has its paragraphs");
+  await t.page.keyboard.press("Escape");
+  await t.page.waitForSelector("#stories", { state: "visible" });
+});
+
+scenario("core", "dark appearance is remembered", async (t) => {
+  await enterApp(t);
+  await t.page.locator("details.settings summary").click();
+  await t.page.locator('select[aria-label="Appearance"]').selectOption("dark");
+  assert.strictEqual(await t.page.evaluate(() => document.documentElement.getAttribute("data-theme")), "dark");
+  await t.page.reload({ waitUntil: "domcontentloaded" });
+  await t.page.waitForSelector("#today .hero h1");
+  assert.strictEqual(await t.page.evaluate(() => document.documentElement.getAttribute("data-theme")), "dark");
+});
+
+scenario("core", "keyboard: ? lists the shortcuts, Esc closes them, 2 opens the path", async (t) => {
+  await enterApp(t);
+  await t.page.keyboard.press("?");
+  await t.page.waitForSelector('.modal[aria-label="Keyboard shortcuts"]');
+  await t.page.keyboard.press("Escape");
+  await t.page.waitForSelector(".modal", { state: "detached" });
+  await t.page.keyboard.press("2");
+  await t.page.waitForSelector("#path", { state: "visible" });
+});
+
+scenario("core", "on a wide screen the tabs become a side menu", async (t) => {
+  await enterApp(t);
+  const box = await t.page.locator("#nav").boundingBox();
+  assert(box.x < 4 && box.width > 200 && box.width < 330, "side menu box: " + JSON.stringify(box));
+  const main = await t.page.locator("#main").boundingBox();
+  assert(main.x >= box.width - 2, "content starts right of the menu");
+}, { desktop: true });
+
+// ---------------------------------------------------------------- offsite: nothing leaves the site
+
+scenario("offsite", "fonts come from the site's own files and no other origin is contacted", async (t) => {
+  await enterApp(t);
+  // Every character the course prints as IPA must be drawn by the word font itself, in all three styles.
+  // A character the font lacks falls through to the next font in the stack, so its width follows that
+  // fallback: the same character measured with two different fallbacks gives two different widths.
+  const { COURSE } = await import(require("url").pathToFileURL(path.join(ROOT, "js/course.js")).href);
+  const ipa = [...new Set(COURSE.words.map((w) => w.ipa).join("").replace(/\s/g, ""))];
+  assert(ipa.length > 30 && ipa.includes("ʃ") && ipa.includes("ˈ"), "the course has IPA to check: " + ipa.length);
+  const lacking = await t.page.evaluate(async ({ ipa, ui }) => {
+    const ctx = document.createElement("canvas").getContext("2d");
+    const width = (font, ch) => { ctx.font = font; return ctx.measureText(ch).width; };
+    const out = [];
+    const check = async (face, style, chars) => {
+      for (const ch of chars) {
+        await document.fonts.load(style + ' 16px "' + face + '"', ch);
+        const a = width(style + ' 16px "' + face + '", serif', ch), b = width(style + ' 16px "' + face + '", monospace', ch);
+        if (a !== b) out.push(face + " " + style + " " + ch);
+      }
+    };
+    for (const style of ["400", "700", "italic 400"]) await check("Gentium Plus", style, ipa);
+    for (const style of ["400", "700"]) await check("Schibsted Grotesk", style, ui);
+    return out;
+  }, { ipa, ui: ["a", "e", "é", "·"] });
+  assert.deepStrictEqual(lacking, [], "characters drawn by a fallback font instead of ours");
+  assert.deepStrictEqual(t.external, [], "requests that left the site");
+  const own = t.requests.filter((u) => u.startsWith(t.origin) && /\.woff2(\?|$)/.test(u));
+  assert(own.length >= 3, "font files fetched from the site: " + own.length);
+});
+
+// ---------------------------------------------------------------- runner
+
+async function main() {
+  const server = await startServer(ROOT);
+  const browser = await chromium.launch({ args: ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"] });
+  const failures = [];
+  const picked = scenarios.filter((s) => GROUPS.includes("all") || GROUPS.includes(s.group));
+  for (const s of picked) {
+    const ctx = await browser.newContext(
+      s.opts.desktop
+        ? { viewport: { width: 1280, height: 800 } }
+        : { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }
+    );
+    ctx.setDefaultTimeout(10000);
+    const page = await ctx.newPage();
+    const errors = [], external = [], requests = [];
+    page.on("pageerror", (e) => errors.push("page error: " + e.message));
+    page.on("console", (m) => { if (m.type() === "error") errors.push("console: " + m.text().slice(0, 200)); });
+    ctx.on("request", (r) => requests.push(r.url()));
+    await ctx.route((u) => !u.href.startsWith(server.origin), (r) => { external.push(r.request().url()); r.abort(); });
+    const t = { page, ctx, base: server.base, origin: server.origin, server, errors, external, requests };
+    try {
+      await s.fn(t);
+      const real = errors.filter((e) => !(BASELINE && /ERR_FAILED/.test(e)));
+      assert.deepStrictEqual(real, [], "the page reported errors");
+      console.log("PASS  [" + s.group + "] " + s.name);
+    } catch (err) {
+      failures.push(s.name);
+      console.log("FAIL  [" + s.group + "] " + s.name + "\n      " + String(err.message).split("\n")[0].slice(0, 300));
+    }
+    await ctx.close();
+  }
+  await browser.close();
+  await server.close();
+  console.log("\n" + (picked.length - failures.length) + " of " + picked.length + " scenarios passed" + (BASELINE ? " (baseline: " + ENTRY + ")" : ""));
+  process.exit(failures.length ? 1 : 0);
+}
+
+main().catch((e) => { console.error(e); process.exit(2); });

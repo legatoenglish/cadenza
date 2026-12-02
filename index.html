@@ -1,18 +1,117 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
+  <meta charset="utf-8">
 <meta name="robots" content="noindex">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Cadenza</title>
-<style>
-  body { font: 18px/1.5 system-ui, sans-serif; margin: 2rem 1rem; max-width: 36rem; color: #1d1d1b; background: #fbfaf7; }
-  h1 { font-size: 1.5rem; }
-  #stamp { font-size: 1.25rem; font-weight: 700; }
-</style>
+  <script>var m = "home"; try { m = sessionStorage.getItem("cz-mode") === "learn" ? "learn" : "home"; } catch (e) {} document.documentElement.className = "mode-" + m;</script>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#F3ECFF" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#150A24" media="(prefers-color-scheme: dark)">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <title>Cadenza</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Cdefs%3E%3ClinearGradient id=%22g%22 x1=%220%22 y1=%220%22 x2=%221%22 y2=%221%22%3E%3Cstop offset=%220%22 stop-color=%22%23FFD84D%22/%3E%3Cstop offset=%22.5%22 stop-color=%22%23FF8A4C%22/%3E%3Cstop offset=%221%22 stop-color=%22%23E0245E%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width=%2264%22 height=%2264%22 rx=%2216%22 fill=%22url(%23g)%22/%3E%3Cg transform=%22translate(6 3.9) scale(1.3)%22%3E%3Cpath d=%22M11 8h18a6 6 0 0 1 6 6v10a6 6 0 0 1-6 6H21l-6.5 5.5V30H11a6 6 0 0 1-6-6V14a6 6 0 0 1 6-6z%22 fill=%22%23FFFBF0%22/%3E%3Ccircle cx=%2213%22 cy=%2219.5%22 r=%222.3%22 fill=%22%23A78BFA%22/%3E%3Ccircle cx=%2220%22 cy=%2219%22 r=%224.3%22 fill=%22%236D28D9%22/%3E%3Ccircle cx=%2227%22 cy=%2219.5%22 r=%222.3%22 fill=%22%23A78BFA%22/%3E%3Ccircle cx=%2233.5%22 cy=%227.5%22 r=%223.3%22 fill=%22%2314B8A6%22/%3E%3C/g%3E%3C/svg%3E">
+<link rel="preload" href="fonts/schibsted-grotesk-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/fonts.css">
+<link rel="stylesheet" href="css/site.css">
+<link rel="modulepreload" href="js/app.js">
+<link rel="modulepreload" href="js/core.js">
+<link rel="modulepreload" href="js/course.js">
+<link rel="modulepreload" href="js/stories.js">
 </head>
 <body>
-<h1>Cadenza (under construction)</h1>
-<p id="stamp">build-2</p>
+<div id="landing">
+<header class="lx-nav" id="lx-nav">
+  <div class="lx-nav-in">
+    <button class="lx-brand" type="button" data-top aria-label="Cadenza, back to top"><span class="logo-mark" aria-hidden="true"><svg viewBox="0 0 40 40" aria-hidden="true" focusable="false"><path d="M11 8h18a6 6 0 0 1 6 6v10a6 6 0 0 1-6 6H21l-6.5 5.5V30H11a6 6 0 0 1-6-6V14a6 6 0 0 1 6-6z" fill="#FFFBF0"/><circle cx="13" cy="19.5" r="2.3" fill="#A78BFA"/><circle cx="20" cy="19" r="4.3" fill="#6D28D9"/><circle cx="27" cy="19.5" r="2.3" fill="#A78BFA"/><circle cx="33.5" cy="7.5" r="3.3" fill="#14B8A6"/></svg></span><span class="logo-name">Cadenza</span></button>
+    <nav class="lx-links" aria-label="Sections">
+      <button type="button" data-scroll="lx-places">Learn</button><button type="button" data-scroll="lx-stories">Stories</button><button type="button" data-scroll="lx-how">How it works</button><button type="button" data-scroll="lx-units">Units</button>
+    </nav>
+    <button class="btn primary small lx-open" type="button" data-go>Open the course</button>
+    <button class="lx-burger" id="lx-burger" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="lx-menu"><i></i><i></i><i></i></button>
+  </div>
+  <div class="lx-menu" id="lx-menu" hidden>
+    <button type="button" data-scroll="lx-places">Learn</button><button type="button" data-scroll="lx-stories">Stories</button><button type="button" data-scroll="lx-how">How it works</button><button type="button" data-scroll="lx-units">Units</button>
+    <button class="btn primary" type="button" data-go>Open the course</button>
+  </div>
+</header>
+
+<section class="lx-hero" id="lx-top">
+  <div class="lx-wrap lp-hero">
+    <span class="lp-dot d1" aria-hidden="true"></span><span class="lp-dot d2" aria-hidden="true"></span><span class="lp-dot d3" aria-hidden="true"></span>
+    <div>
+      <p class="lp-eyebrow">American English, B2 to C1</p>
+      <h1 class="lp-h1">Find the beat of <em>American English.</em></h1>
+      <p class="lp-lede">A twelve-unit course built around real work: meetings, problems, customers and feedback. Each lesson takes about eight minutes and ends with something you say out loud.</p>
+      <div class="lp-cta"><button class="btn primary" type="button" data-go>Start learning</button><button class="btn" type="button" data-scroll="lx-how">See how it works</button></div>
+      <div class="lx-stats"><div class="lx-stat rv" style="--c:#6D28D9"><b>12</b><span>units</span></div><div class="lx-stat rv" style="--c:#C2410C"><b>96</b><span>lessons</span></div><div class="lx-stat rv" style="--c:#0F766E"><b>435</b><span>words and phrases</span></div><div class="lx-stat rv" style="--c:#BE185D"><b>4</b><span>classic stories</span></div></div>
+    </div>
+    <aside class="lp-demo" aria-label="Sample: word stress">
+      <p class="kicker">From the Sound lessons</p>
+      <div class="lp-word"><b>agenda</b><button class="audio-btn" type="button" id="lp-play" aria-label="Hear the word agenda"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 10v4h4l5 4V6L7 10H3zm13.5 2a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4z"/></svg></button></div>
+      <div class="lp-beats" aria-hidden="true"><div class="lp-beat"><i></i><span>uh</span></div><div class="lp-beat s1"><i></i><span>JEN</span></div><div class="lp-beat"><i></i><span>duh</span></div></div>
+      <p class="lp-ipa">/&#601;&#712;d&#658;&#603;nd&#601;/</p>
+      <p class="lp-note">The second syllable carries the beat. The first and last are a quick schwa.</p>
+    </aside>
+  </div>
+  <div class="lp-ribbons" aria-hidden="true">
+    <div class="lp-tape t1"><div class="lp-track"><span>carry out</span><i></i><span>get across</span><i></i><span>hold a view</span><i></i><span>ramp up</span><i></i><span>pinpoint</span><i></i><span>tactful</span><i></i><span>reinforce</span><i></i><span>threshold</span><i></i><span>come across as</span><i></i><span>headcount</span><i></i><span>premature</span><i></i><span>nuance</span><i></i><span>draw the line</span><i></i><span>make ends meet</span><i></i><span>carry out</span><i></i><span>get across</span><i></i><span>hold a view</span><i></i><span>ramp up</span><i></i><span>pinpoint</span><i></i><span>tactful</span><i></i><span>reinforce</span><i></i><span>threshold</span><i></i><span>come across as</span><i></i><span>headcount</span><i></i><span>premature</span><i></i><span>nuance</span><i></i><span>draw the line</span><i></i><span>make ends meet</span><i></i></div></div>
+    <div class="lp-tape t2"><div class="lp-track rev"><span>bring about</span><i></i><span>raise concerns</span><i></i><span>recap</span><i></i><span>root cause</span><i></i><span>inconvenience</span><i></i><span>in the meantime</span><i></i><span>turn around</span><i></i><span>rationale</span><i></i><span>initiative</span><i></i><span>restructure</span><i></i><span>highlight</span><i></i><span>confront</span><i></i><span>reserved</span><i></i><span>concise</span><i></i><span>bring about</span><i></i><span>raise concerns</span><i></i><span>recap</span><i></i><span>root cause</span><i></i><span>inconvenience</span><i></i><span>in the meantime</span><i></i><span>turn around</span><i></i><span>rationale</span><i></i><span>initiative</span><i></i><span>restructure</span><i></i><span>highlight</span><i></i><span>confront</span><i></i><span>reserved</span><i></i><span>concise</span><i></i></div></div>
+  </div>
+</section>
+
+<section class="lx-sec lx-places" id="lx-places"><svg class="lx-wave" viewBox="0 0 1440 70" preserveAspectRatio="none" aria-hidden="true"><path d="M0 34C180 78 360 -6 560 30S940 74 1140 28 1360 8 1440 34V70H0Z" fill="currentColor"/></svg>
+  <div class="lx-wrap">
+    <h2 class="rv">Five places to practice, one clear order</h2>
+    <p class="sub rv">Open the course and you land on Today, which tells you what to do next. Tap any card to jump straight in.</p>
+    <div class="lx-placegrid"><button class="lx-place rv" type="button" data-open="today" style="--pc:#FFD84D"><span class="lx-pi"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v2M12 19v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M3 12h2M19 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z"/></svg></span><span class="lx-pt">Today</span><b>A short daily plan</b><span class="lx-pd">Reviews that are due, a few new words and the next lesson on your path.</span><span class="lx-go">Open Today <i aria-hidden="true">&rarr;</i></span></button><button class="lx-place rv" type="button" data-open="path" style="--pc:#FF9A7A"><span class="lx-pi"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H11v15H5.5A1.5 1.5 0 0 0 4 20.5zM20 5.5A1.5 1.5 0 0 0 18.5 4H13v15h5.5a1.5 1.5 0 0 1 1.5 1.5z"/></svg></span><span class="lx-pt">Path</span><b>Twelve units</b><span class="lx-pd">Each unit has vocabulary, grammar, sound and speaking lessons, then a checkpoint.</span><span class="lx-go">Open Path <i aria-hidden="true">&rarr;</i></span></button><button class="lx-place rv" type="button" data-open="stories" style="--pc:#8FE8D6"><span class="lx-pi"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h10a1 1 0 0 1 1 1v17l-6-3.5L6 21V4a1 1 0 0 1 1-1z"/></svg></span><span class="lx-pt">Stories</span><b>Classics to read and hear</b><span class="lx-pd">Four American stories in the original words, with audio and tap-a-word help.</span><span class="lx-go">Open Stories <i aria-hidden="true">&rarr;</i></span></button><button class="lx-place rv" type="button" data-open="words" style="--pc:#CDBFFF"><span class="lx-pi"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h12a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1zM9 4h9M4 10v8"/></svg></span><span class="lx-pt">Words</span><b>Review that remembers</b><span class="lx-pd">Flashcards that come back when you are about to forget. Add your own words too.</span><span class="lx-go">Open Words <i aria-hidden="true">&rarr;</i></span></button><button class="lx-place rv" type="button" data-open="speak" style="--pc:#FFA9CB"><span class="lx-pi"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5h14a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1h-7l-4 4v-4H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z"/></svg></span><span class="lx-pt">Speak</span><b>Practice out loud</b><span class="lx-pd">Optional feedback on your writing and role-play scenes with Claude. Voice prompts work without it.</span><span class="lx-go">Open Speak <i aria-hidden="true">&rarr;</i></span></button></div>
+  </div>
+</section>
+
+<section class="lx-sec lx-stories" id="lx-stories"><svg class="lx-wave" viewBox="0 0 1440 70" preserveAspectRatio="none" aria-hidden="true"><path d="M0 34C180 78 360 -6 560 30S940 74 1140 28 1360 8 1440 34V70H0Z" fill="currentColor"/></svg>
+  <div class="lx-wrap">
+    <h2 class="rv">Real stories, in the authors' own words</h2>
+    <p class="sub rv">Not written for learners. Each one comes with audio, a short list of words to notice, and questions to answer in your own English.</p>
+    <div class="lx-covers"><button class="lx-cover rv" type="button" data-open="story:gift" style="--c:#C2410C"><span class="lx-n" aria-hidden="true">I</span><span class="lx-tg">Twist ending</span><b>The Gift of the Magi</b><em>O. Henry, 1905</em><p>Two people with almost no money. One secret Christmas present each. An ending you will not forget.</p><span class="lx-read">Read it <i aria-hidden="true">&rarr;</i></span></button><button class="lx-cover rv" type="button" data-open="story:hour" style="--c:#0F766E"><span class="lx-n" aria-hidden="true">II</span><span class="lx-tg">Short and surprising</span><b>The Story of an Hour</b><em>Kate Chopin, 1894</em><p>A woman hears terrible news. In the next hour, her feelings surprise even her.</p><span class="lx-read">Read it <i aria-hidden="true">&rarr;</i></span></button><button class="lx-cover rv" type="button" data-open="story:heart" style="--c:#BE185D"><span class="lx-n" aria-hidden="true">III</span><span class="lx-tg">Suspense</span><b>The Tell-Tale Heart</b><em>Edgar Allan Poe, 1843</em><p>A narrator insists he is calm and sane. The sound he cannot stop hearing says otherwise.</p><span class="lx-read">Read it <i aria-hidden="true">&rarr;</i></span></button><button class="lx-cover rv" type="button" data-open="story:tiger" style="--c:#1D4ED8"><span class="lx-n" aria-hidden="true">IV</span><span class="lx-tg">No ending given</span><b>The Lady, or the Tiger?</b><em>Frank R. Stockton, 1882</em><p>Two doors. Behind one is a tiger, behind the other a bride. The princess knows which is which.</p><span class="lx-read">Read it <i aria-hidden="true">&rarr;</i></span></button></div>
+  </div>
+</section>
+
+<section class="lx-sec lx-how" id="lx-how"><svg class="lx-wave" viewBox="0 0 1440 70" preserveAspectRatio="none" aria-hidden="true"><path d="M0 34C180 78 360 -6 560 30S940 74 1140 28 1360 8 1440 34V70H0Z" fill="currentColor"/></svg>
+  <div class="lx-wrap">
+    <h2 class="rv">What one unit looks like</h2>
+    <p class="sub rv">Eight lessons, in an order that builds from words to speech.</p>
+    <ol class="lx-steps"><li class="lx-step rv" style="--sc:#6D28D9"><span class="lx-sn">1</span><span class="lx-sl">3 lessons</span><b>Vocabulary</b><p>Work phrases with an example sentence, IPA and audio.</p></li><li class="lx-step rv" style="--sc:#C2410C"><span class="lx-sn">2</span><span class="lx-sl">2 lessons</span><b>Grammar</b><p>A short explanation, common mistakes, then a drill.</p></li><li class="lx-step rv" style="--sc:#0F766E"><span class="lx-sn">3</span><span class="lx-sl">1 lesson</span><b>Sound</b><p>Stress, rhythm and the American T, shown as beats.</p></li><li class="lx-step rv" style="--sc:#BE185D"><span class="lx-sn">4</span><span class="lx-sl">1 lesson</span><b>Speak</b><p>A short dialogue where you say your lines out loud.</p></li><li class="lx-step rv" style="--sc:#26122F"><span class="lx-sn">5</span><span class="lx-sl">1 lesson</span><b>Checkpoint</b><p>A mixed review of the whole unit.</p></li></ol>
+  </div>
+</section>
+
+<section class="lx-sec lx-units" id="lx-units"><svg class="lx-wave" viewBox="0 0 1440 70" preserveAspectRatio="none" aria-hidden="true"><path d="M0 34C180 78 360 -6 560 30S940 74 1140 28 1360 8 1440 34V70H0Z" fill="currentColor"/></svg>
+  <div class="lx-wrap">
+    <h2 class="rv">The twelve units</h2>
+    <p class="sub rv">Work situations first, then everyday English and writing. Tap a unit to see the path.</p>
+    <ul class="lx-unitlist"><li class="rv"><button type="button" data-open="path" style="--uc:#FFD84D"><span>01</span>Run the meeting</button></li><li class="rv"><button type="button" data-open="path" style="--uc:#FF9A7A"><span>02</span>Explain the problem</button></li><li class="rv"><button type="button" data-open="path" style="--uc:#8FE8D6"><span>03</span>Look after the customer</button></li><li class="rv"><button type="button" data-open="path" style="--uc:#CDBFFF"><span>04</span>Give feedback and coach</button></li><li class="rv"><button type="button" data-open="path" style="--uc:#FFA9CB"><span>05</span>Numbers, trends and reports</button></li><li class="rv"><button type="button" data-open="path" style="--uc:#FFD84D"><span>06</span>Opinions and persuasion</button></li><li class="rv"><button type="button" data-open="path" style="--uc:#FF9A7A"><span>07</span>Team and leadership</button></li><li class="rv"><button type="button" data-open="path" style="--uc:#8FE8D6"><span>08</span>Change and decisions</button></li><li class="rv"><button type="button" data-open="path" style="--uc:#CDBFFF"><span>09</span>Present and explain</button></li><li class="rv"><button type="button" data-open="path" style="--uc:#FFA9CB"><span>10</span>Difficult conversations</button></li><li class="rv"><button type="button" data-open="path" style="--uc:#FFD84D"><span>11</span>Everyday and social English</button></li><li class="rv"><button type="button" data-open="path" style="--uc:#FF9A7A"><span>12</span>Write with precision</button></li></ul>
+  </div>
+</section>
+
+<section class="lx-sec lx-cta"><svg class="lx-wave" viewBox="0 0 1440 70" preserveAspectRatio="none" aria-hidden="true"><path d="M0 34C180 78 360 -6 560 30S940 74 1140 28 1360 8 1440 34V70H0Z" fill="currentColor"/></svg>
+  <div class="lx-wrap">
+    <div class="lp-rhythm" aria-hidden="true"><i></i><i></i><b></b><i></i><i></i></div>
+    <h2 class="rv">Eight minutes is enough to begin.</h2>
+    <button class="btn lx-big rv" type="button" data-go>Start learning</button>
+  </div>
+</section>
+
+<footer class="lx-foot">
+  <div class="lx-wrap lx-foot-grid">
+    <div class="lx-foot-brand"><span class="logo-mark" aria-hidden="true"><svg viewBox="0 0 40 40" aria-hidden="true" focusable="false"><path d="M11 8h18a6 6 0 0 1 6 6v10a6 6 0 0 1-6 6H21l-6.5 5.5V30H11a6 6 0 0 1-6-6V14a6 6 0 0 1 6-6z" fill="#FFFBF0"/><circle cx="13" cy="19.5" r="2.3" fill="#A78BFA"/><circle cx="20" cy="19" r="4.3" fill="#6D28D9"/><circle cx="27" cy="19.5" r="2.3" fill="#A78BFA"/><circle cx="33.5" cy="7.5" r="3.3" fill="#14B8A6"/></svg></span><b>Cadenza</b><p>American English from B2 to C1.</p></div>
+    <nav aria-label="Learn"><h3>Learn</h3><button type="button" data-open="today">Today</button><button type="button" data-open="path">Path</button><button type="button" data-open="stories">Stories</button><button type="button" data-open="words">Words</button><button type="button" data-open="speak">Speak</button></nav>
+    <nav aria-label="Stories"><h3>Stories</h3><button type="button" data-open="story:gift">The Gift of the Magi</button><button type="button" data-open="story:hour">The Story of an Hour</button><button type="button" data-open="story:heart">The Tell-Tale Heart</button><button type="button" data-open="story:tiger">The Lady, or the Tiger?</button></nav>
+    <nav aria-label="Cadenza"><h3>Cadenza</h3><button type="button" data-scroll="lx-how">How it works</button><button type="button" data-scroll="lx-units">The twelve units</button><button type="button" data-top>Back to top</button></nav>
+  </div>
+  <p class="lx-credit lx-wrap">Story texts come from Wikisource and are in the public domain in the United States.</p>
+</footer>
+</div>
+<div id="app"></div>
+<script type="module" src="js/app.js"></script>
+<script type="module" src="js/landing.js"></script>
 </body>
 </html>
