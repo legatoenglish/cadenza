@@ -276,6 +276,99 @@ scenario("speak", "no screen mentions Claude, an AI service or an account", asyn
   assert.deepStrictEqual(bad, []);
 });
 
+// ---------------------------------------------------------------- group: pwa (install it, use it with no signal, update it)
+
+const pngSize = (buf) => ({ w: buf.readUInt32BE(16), h: buf.readUInt32BE(20), ok: buf.subarray(1, 4).toString() === "PNG" });
+const controlled = (page) => page.waitForFunction(() => !!navigator.serviceWorker.controller);
+
+// visits the site once so the service worker has installed and every file is cached
+async function warmUp(t) {
+  await t.page.goto(t.base, { waitUntil: "domcontentloaded" });
+  await t.page.evaluate(() => Promise.race([
+    navigator.serviceWorker.ready,
+    new Promise((_, no) => setTimeout(() => no(new Error("no service worker became active")), 8000)),
+  ]));
+  await t.page.reload({ waitUntil: "domcontentloaded" });
+  await controlled(t.page);
+}
+
+scenario("pwa", "the site can be installed: manifest, icons and a home-screen icon", async (t) => {
+  await t.page.goto(t.base, { waitUntil: "domcontentloaded" });
+  const manifestUrl = await t.page.evaluate(() => { const l = document.querySelector("link[rel=manifest]"); return l && l.href; });
+  assert.ok(manifestUrl, "the page does not link a manifest");
+  const res = await t.ctx.request.get(manifestUrl);
+  assert.strictEqual(res.status(), 200);
+  const m = await res.json();
+  assert.strictEqual(m.name, "Cadenza");
+  assert.strictEqual(m.start_url, "./");
+  assert.strictEqual(m.scope, "./");
+  assert.strictEqual(m.display, "standalone");
+  assert.strictEqual(m.lang, "en");
+  assert.ok(m.background_color && m.theme_color, "missing colours");
+  const find = (size, purpose) => m.icons.find((i) => i.sizes === size && (i.purpose || "any") === purpose);
+  for (const [size, purpose] of [["192x192", "any"], ["512x512", "any"], ["512x512", "maskable"]]) {
+    const icon = find(size, purpose);
+    assert.ok(icon, "no " + size + " " + purpose + " icon");
+    const img = await t.ctx.request.get(new URL(icon.src, manifestUrl).href);
+    assert.strictEqual(img.status(), 200, icon.src);
+    const dim = pngSize(await img.body());
+    assert.ok(dim.ok && dim.w === +size.split("x")[0] && dim.h === +size.split("x")[1], icon.src + " is not a " + size + " PNG");
+  }
+  const touch = await t.page.evaluate(() => { const l = document.querySelector("link[rel=apple-touch-icon]"); return l && l.href; });
+  assert.ok(touch, "no apple-touch-icon");
+  const tb = await (await t.ctx.request.get(touch)).body();
+  const td = pngSize(tb);
+  assert.ok(td.ok && td.w === 180 && td.h === 180, "the home-screen icon is not a 180x180 PNG");
+});
+
+scenario("pwa", "after one visit the whole site works with no connection", async (t) => {
+  await warmUp(t);
+  t.server.setOffline(true);
+  await t.page.reload({ waitUntil: "domcontentloaded" });
+  await t.page.locator("#lx-top [data-go]").first().click();
+  await t.page.waitForSelector("#today .hero h1");
+  for (const tab of ["path", "stories", "words", "speak"]) {
+    await t.page.locator("#tab-" + tab).click();
+    await t.page.waitForSelector("#" + tab + ":not([hidden]) h1, #" + tab + ":not([hidden]) h2");
+  }
+  await t.page.locator("#tab-path").click();
+  await t.page.locator("#path .lesson").first().click();
+  await t.page.waitForSelector("#lesson");
+  const ownFont = await t.page.evaluate(async () => { await document.fonts.ready; return document.fonts.check("16px 'Schibsted Grotesk'"); });
+  assert.ok(ownFont, "the site's own font did not load offline");
+  t.server.setOffline(false);
+});
+
+scenario("pwa", "a new version is offered, not forced, and then takes over", async (t) => {
+  await warmUp(t);
+  await t.page.locator("#lx-top [data-go]").first().click();
+  await t.page.waitForSelector("#today .hero h1");
+  await t.page.locator("#tab-speak").click();
+  await t.page.locator("#speak button.scene-card").first().click();
+  await t.page.waitForSelector("#speak .scene-head");
+  t.server.rewrite("/cadenza/sw.js", (b) => Buffer.concat([b, Buffer.from("\n// a new version\n")]));
+  await t.page.evaluate(async () => { const r = await navigator.serviceWorker.getRegistration(); await r.update(); });
+  const bar = t.page.locator("#update-bar");
+  await bar.waitFor();
+  assert.match(await bar.innerText(), /new version/i);
+  assert.strictEqual(await t.page.locator("#speak .scene-head").count(), 1, "the screen changed under the learner");
+  await Promise.all([t.page.waitForEvent("load"), bar.getByRole("button", { name: "Reload" }).click()]);
+  await controlled(t.page);
+  await t.page.waitForSelector("html.mode-learn");
+  assert.strictEqual(await t.page.locator("#update-bar").count(), 0);
+});
+
+scenario("pwa", "opened from the home screen it starts on Today, and the browser still starts on the home page", async (t) => {
+  await t.ctx.addInitScript(() => { if (location.search.includes("installed")) Object.defineProperty(navigator, "standalone", { get: () => true }); });
+  await t.page.goto(t.base + "?installed", { waitUntil: "domcontentloaded" });
+  await t.page.waitForSelector("html.mode-learn");
+  await t.page.waitForSelector("#today .hero h1");
+  const page2 = await t.ctx.newPage();
+  await page2.goto(t.base, { waitUntil: "domcontentloaded" });
+  assert.strictEqual(await page2.locator("html.mode-home").count(), 1);
+  await page2.close();
+});
+
 // ---------------------------------------------------------------- runner
 
 async function main() {

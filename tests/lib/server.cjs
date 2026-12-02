@@ -21,10 +21,14 @@ const TYPES = {
   ".txt": "text/plain; charset=utf-8",
 };
 
+// Tests can switch the server off (a phone with no signal) and rewrite a file on its way out
+// (a new version going live): setOffline(true), rewrite("/cadenza/sw.js", (buffer) => buffer).
 function startServer(root, prefix = "/cadenza/") {
   root = path.resolve(root);
   const hits = [];
+  const state = { offline: false, rewrites: new Map() };
   const server = http.createServer((req, res) => {
+    if (state.offline) { req.socket.destroy(); return; }
     const pathname = decodeURIComponent(new URL(req.url, "http://x").pathname);
     hits.push(pathname);
     let file = null;
@@ -39,7 +43,8 @@ function startServer(root, prefix = "/cadenza/") {
       res.writeHead(404, { "Content-Type": fs.existsSync(page) ? TYPES[".html"] : "text/plain" });
       return res.end(body);
     }
-    const body = fs.readFileSync(file);
+    let body = fs.readFileSync(file);
+    if (state.rewrites.has(pathname)) body = state.rewrites.get(pathname)(body);
     res.writeHead(200, {
       "Content-Type": TYPES[path.extname(file)] || "application/octet-stream",
       "Content-Length": body.length,
@@ -50,7 +55,12 @@ function startServer(root, prefix = "/cadenza/") {
   return new Promise((resolve) =>
     server.listen(0, "127.0.0.1", () => {
       const origin = `http://127.0.0.1:${server.address().port}`;
-      resolve({ origin, base: origin + prefix, hits, close: () => new Promise((r) => server.close(r)) });
+      resolve({
+        origin, base: origin + prefix, hits,
+        setOffline: (value) => { state.offline = !!value; },
+        rewrite: (pathname, fn) => { state.rewrites.set(pathname, fn); },
+        close: () => new Promise((r) => { server.closeAllConnections && server.closeAllConnections(); server.close(r); }),
+      });
     })
   );
 }

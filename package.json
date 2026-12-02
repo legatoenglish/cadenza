@@ -3,6 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "NODE_PATH=/opt/npm-tools/node_modules node tests/run-all.cjs"
+    "test": "NODE_PATH=/opt/npm-tools/node_modules node tests/run-all.cjs",
+    "stamp": "node tools/stamp.cjs"
   }
 }

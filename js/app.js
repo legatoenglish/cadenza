@@ -323,6 +323,12 @@ function loadVoices() {
   AUDIO.voice = v || AUDIO.list[0] || null;
 }
 if (canSpeak()) { try { speechSynthesis.onvoiceschanged = loadVoices; } catch (e) { /* ignore */ } }
+/* an online voice cannot speak with no connection, so use one stored on the device then */
+function pickVoice() {
+  var v = AUDIO.voice;
+  if (v && v.localService === false && navigator.onLine === false) v = AUDIO.list.filter(function (x) { return x.localService; })[0] || v;
+  return v;
+}
 
 function sayText(text, rate) {
   if (!canSpeak()) { toast('This device cannot play audio here.'); return; }
@@ -331,7 +337,7 @@ function sayText(text, rate) {
     speechSynthesis.cancel();
     var u = new SpeechSynthesisUtterance(Core.plain(text).replace(/\s*\([^)]*\)\s*/g, ' ').trim());
     u.lang = 'en-US';
-    if (AUDIO.voice) u.voice = AUDIO.voice;
+    var vc = pickVoice(); if (vc) u.voice = vc;
     u.rate = rate || 0.95;
     speechSynthesis.speak(u);
   } catch (e) { /* ignore */ }
@@ -1167,13 +1173,18 @@ function settingsBlock() {
   wrap.appendChild(sel('Appearance', [['auto', 'Match my device'], ['light', 'Light'], ['dark', 'Dark']], loadTheme(), function (v) { setTheme(v); }));
   if (canSpeak()) {
     loadVoices();
-    var vs = AUDIO.list.map(function (v) { return [v.name, v.name]; });
+    var vs = AUDIO.list.map(function (v) { return [v.name, v.name + (v.localService === false ? ' (online)' : '')]; });
     if (vs.length) {
       wrap.appendChild(sel('Voice', vs, AUDIO.voice ? AUDIO.voice.name : '', function (v) { S.st.settings.voice = v; bump(); loadVoices(); sayText('Hello, this is my voice.'); }));
     }
   }
-  wrap.appendChild(h('p', { class: 'small muted', text: 'Your progress is saved on this device only.' }));
-  wrap.appendChild(h('p', { class: 'small muted', text: 'Pronunciations come from the CMU Pronouncing Dictionary (Carnegie Mellon University). Audio is your device\'s American English voice. Lessons are written for this site.' }));
+  wrap.appendChild(h('p', { class: 'small muted', text: 'Your progress is saved on this device only. Once the site has loaded, lessons, stories and words work offline in most browsers.' }));
+  wrap.appendChild(h('p', { class: 'small muted', text: 'Pronunciations come from the CMU Pronouncing Dictionary (Carnegie Mellon University). The speaker buttons use your device\'s American English voice. Lessons are written for this site.' }));
+  wrap.appendChild(h('p', { class: 'small links' }, [
+    h('a', { href: 'privacy.html', text: 'Privacy' }), ' · ',
+    h('a', { href: 'credits.html', text: 'Credits' }), ' · ',
+    h('a', { href: 'https://github.com/legatoenglish/cadenza/issues', target: '_blank', rel: 'noopener', text: 'Report a problem' })
+  ]));
   return wrap;
 }
 
@@ -1341,7 +1352,7 @@ function playStory(x) {
     }
     var u = new SpeechSynthesisUtterance(c.t);
     u.lang = 'en-US'; u.rate = 0.9;
-    if (AUDIO.voice) u.voice = AUDIO.voice;
+    var vc = pickVoice(); if (vc) u.voice = vc;
     u.onend = next; u.onerror = function () { if (tok === SP.tok) next(); };
     SP.u = u;
     try { speechSynthesis.speak(u); } catch (e) { stopStory(); }

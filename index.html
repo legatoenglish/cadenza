@@ -3,13 +3,15 @@
 <head>
   <meta charset="utf-8">
 <meta name="robots" content="noindex">
-  <script>var m = "home"; try { m = sessionStorage.getItem("cz-mode") === "learn" ? "learn" : "home"; } catch (e) {} document.documentElement.className = "mode-" + m;</script>
+  <script>var m = "home"; try { var z = sessionStorage.getItem("cz-mode"); m = z === "learn" ? "learn" : "home"; if (z === null && (matchMedia("(display-mode: standalone)").matches || navigator.standalone)) m = "learn"; } catch (e) {} document.documentElement.className = "mode-" + m;</script>
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#F3ECFF" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#150A24" media="(prefers-color-scheme: dark)">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <title>Cadenza</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Cdefs%3E%3ClinearGradient id=%22g%22 x1=%220%22 y1=%220%22 x2=%221%22 y2=%221%22%3E%3Cstop offset=%220%22 stop-color=%22%23FFD84D%22/%3E%3Cstop offset=%22.5%22 stop-color=%22%23FF8A4C%22/%3E%3Cstop offset=%221%22 stop-color=%22%23E0245E%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width=%2264%22 height=%2264%22 rx=%2216%22 fill=%22url(%23g)%22/%3E%3Cg transform=%22translate(6 3.9) scale(1.3)%22%3E%3Cpath d=%22M11 8h18a6 6 0 0 1 6 6v10a6 6 0 0 1-6 6H21l-6.5 5.5V30H11a6 6 0 0 1-6-6V14a6 6 0 0 1 6-6z%22 fill=%22%23FFFBF0%22/%3E%3Ccircle cx=%2213%22 cy=%2219.5%22 r=%222.3%22 fill=%22%23A78BFA%22/%3E%3Ccircle cx=%2220%22 cy=%2219%22 r=%224.3%22 fill=%22%236D28D9%22/%3E%3Ccircle cx=%2227%22 cy=%2219.5%22 r=%222.3%22 fill=%22%23A78BFA%22/%3E%3Ccircle cx=%2233.5%22 cy=%227.5%22 r=%223.3%22 fill=%22%2314B8A6%22/%3E%3C/g%3E%3C/svg%3E">
 <link rel="preload" href="fonts/schibsted-grotesk-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/fonts.css">
@@ -105,7 +107,7 @@
     <div class="lx-foot-brand"><span class="logo-mark" aria-hidden="true"><svg viewBox="0 0 40 40" aria-hidden="true" focusable="false"><path d="M11 8h18a6 6 0 0 1 6 6v10a6 6 0 0 1-6 6H21l-6.5 5.5V30H11a6 6 0 0 1-6-6V14a6 6 0 0 1 6-6z" fill="#FFFBF0"/><circle cx="13" cy="19.5" r="2.3" fill="#A78BFA"/><circle cx="20" cy="19" r="4.3" fill="#6D28D9"/><circle cx="27" cy="19.5" r="2.3" fill="#A78BFA"/><circle cx="33.5" cy="7.5" r="3.3" fill="#14B8A6"/></svg></span><b>Cadenza</b><p>American English from B2 to C1.</p></div>
     <nav aria-label="Learn"><h3>Learn</h3><button type="button" data-open="today">Today</button><button type="button" data-open="path">Path</button><button type="button" data-open="stories">Stories</button><button type="button" data-open="words">Words</button><button type="button" data-open="speak">Speak</button></nav>
     <nav aria-label="Stories"><h3>Stories</h3><button type="button" data-open="story:gift">The Gift of the Magi</button><button type="button" data-open="story:hour">The Story of an Hour</button><button type="button" data-open="story:heart">The Tell-Tale Heart</button><button type="button" data-open="story:tiger">The Lady, or the Tiger?</button></nav>
-    <nav aria-label="Cadenza"><h3>Cadenza</h3><button type="button" data-scroll="lx-how">How it works</button><button type="button" data-scroll="lx-units">The twelve units</button><button type="button" data-top>Back to top</button></nav>
+    <nav aria-label="Cadenza"><h3>Cadenza</h3><button type="button" data-scroll="lx-how">How it works</button><button type="button" data-scroll="lx-units">The twelve units</button><a href="privacy.html">Privacy</a><a href="credits.html">Credits</a><button type="button" data-top>Back to top</button></nav>
   </div>
   <p class="lx-credit lx-wrap">Story texts come from Wikisource and are in the public domain in the United States.</p>
 </footer>
@@ -113,5 +115,6 @@
 <div id="app"></div>
 <script type="module" src="js/app.js"></script>
 <script type="module" src="js/landing.js"></script>
+<script type="module" src="js/pwa.js"></script>
 </body>
 </html>

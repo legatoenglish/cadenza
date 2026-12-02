@@ -713,3 +713,26 @@ button.scene-card .scene-ai { display: block; font-size: .9rem; line-height: 1.4
 #speak .voice-box { margin: 18px 0; }
 #speak .voice-box summary { cursor: pointer; font-weight: 600; }
 
+/* ---------- plain pages (privacy, credits) ---------- */
+.doc-top { max-width: 760px; margin: 0 auto; padding: 18px 18px 0; }
+.doc-top a { display: inline-flex; align-items: center; gap: 10px; color: var(--ink); font-weight: 700; text-decoration: none; }
+.doc { max-width: 760px; margin: 0 auto; padding: 14px 18px 40px; line-height: 1.65; }
+.doc h1 { font: 700 2.2rem/1.15 var(--word); margin: 10px 0 12px; }
+.doc h2 { font-size: 1.12rem; margin: 30px 0 4px; }
+.doc p, .doc ul { margin: 8px 0; }
+.doc ul { padding-left: 22px; }
+.doc li { margin: 4px 0; }
+.doc a, .doc-foot a { color: var(--cobalt); }
+.doc .lede { font-size: 1.1rem; color: var(--mute); }
+.doc-foot { max-width: 760px; margin: 0 auto; padding: 18px 18px calc(28px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); display: flex; flex-wrap: wrap; gap: 8px 22px; font-size: .92rem; }
+
+/* ---------- a newer version is ready ---------- */
+#update-bar { position: fixed; z-index: 60; left: 12px; right: 12px; bottom: calc(var(--nav) + 12px + env(safe-area-inset-bottom)); display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 10px 10px 16px; border-radius: 14px; background: var(--ink); color: var(--paper); box-shadow: 0 14px 32px -12px rgba(38, 18, 47, .6); font-size: .95rem; }
+#update-bar .btn { background: var(--marker); border-color: var(--marker); color: var(--marker-ink); flex: none; }
+html.mode-home #update-bar { bottom: calc(14px + env(safe-area-inset-bottom)); }
+@media (min-width: 960px) { #update-bar, html.mode-home #update-bar { left: auto; right: 24px; bottom: 24px; max-width: 420px; } }
+.lx-foot nav a { padding: 6px 0; color: #E8DCFF; font: 600 .98rem var(--ui); text-decoration: none; transition: color .2s, transform .15s ease-out; }
+.lx-foot nav a:hover { color: #fff; transform: translateX(3px); text-decoration: underline; text-underline-offset: 4px; }
+.lx-foot nav a:focus-visible { outline-color: #FFD84D; }
+.settings .links a { color: var(--cobalt); }
+

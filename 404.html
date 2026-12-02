@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Page not found · Cadenza</title>
+<script>try { var t = localStorage.getItem("c1-path:theme"); if (t === "light" || t === "dark") document.documentElement.setAttribute("data-theme", t); } catch (e) {}</script>
+<style>
+  /* self-contained: this page can be shown from any address, so it cannot rely on relative links to other files */
+  :root { color-scheme: light dark; --paper: #F3ECFF; --ink: #26122F; --mute: #5E4B7A; --btn: #6D28D9; --btn-ink: #fff; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --paper: #150A24; --ink: #F6EEFF; --mute: #B9A6D0; --btn: #B794F6; --btn-ink: #1B0B38; } }
+  :root[data-theme="dark"] { color-scheme: dark; --paper: #150A24; --ink: #F6EEFF; --mute: #B9A6D0; --btn: #B794F6; --btn-ink: #1B0B38; }
+  :root[data-theme="light"] { color-scheme: light; }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 24px; background: var(--paper); color: var(--ink); font: 17px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; text-align: center; }
+  main { max-width: 440px; }
+  h1 { font: 700 2.2rem/1.15 Georgia, "Times New Roman", serif; margin: 0 0 10px; }
+  p { margin: 0 0 22px; color: var(--mute); }
+  a { display: inline-block; padding: 13px 24px; border-radius: 12px; background: var(--btn); color: var(--btn-ink); font-weight: 700; text-decoration: none; }
+  a:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Page not found</h1>
+  <p>That page does not exist. The lessons, stories and words are on the home page.</p>
+  <a id="home" href="/">Go to Cadenza</a>
+</main>
+<script>
+  // a project site lives under /cadenza/, so the way home is that folder; on a domain of its own it is the root
+  (function () {
+    var seg = location.pathname.split("/")[1];
+    if (/\.github\.io$/.test(location.hostname) && seg) document.getElementById("home").href = "/" + seg + "/";
+  })();
+</script>
+</body>
+</html>
