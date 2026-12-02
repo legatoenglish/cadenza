@@ -85,6 +85,10 @@ def build_entry(
     txt_path = out_dir / f"{entry['id']}.txt"
     txt_path.write_text(text, encoding="utf-8")
 
+    # Remove temp work dir so it doesn't end up in the release upload glob
+    import shutil
+    shutil.rmtree(work_dir, ignore_errors=True)
+
     return {
         **entry,
         "start_s": start_s,
