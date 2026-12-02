@@ -179,6 +179,103 @@ scenario("offsite", "fonts come from the site's own files and no other origin is
   assert(own.length >= 3, "font files fetched from the site: " + own.length);
 });
 
+// ---------------------------------------------------------------- speak: record, compare, scripted conversations
+
+async function openSpeak(t) {
+  await enterApp(t);
+  await t.page.locator("#tab-speak").click();
+  await t.page.waitForSelector("#speak h1");
+}
+// records about a second from the fake microphone and returns the size of the recording in bytes
+async function recordSomething(t, scope) {
+  await t.page.locator(scope).getByRole("button", { name: /^Record/ }).click();
+  await t.page.locator(scope).getByRole("button", { name: /^Stop/ }).waitFor();
+  await t.page.waitForTimeout(900);
+  await t.page.locator(scope).getByRole("button", { name: /^Stop/ }).click();
+  await t.page.waitForSelector(scope + " audio[src^='blob:']");
+  return t.page.evaluate(async (sel) => (await (await fetch(document.querySelector(sel).src)).blob()).size, scope + " audio");
+}
+
+scenario("speak", "Speak lists the speaking lessons and the conversations to practise", async (t) => {
+  await openSpeak(t);
+  assert.match(await t.page.locator("#speak h1").innerText(), /Say it out loud/);
+  assert.strictEqual(await t.page.locator("#speak .speak-lessons .lesson").count(), 12);
+  assert.strictEqual(await t.page.locator("#speak button.scene-card").count(), 14);
+  const text = await t.page.locator("#speak").innerText();
+  assert.doesNotMatch(text, /Claude|Anthropic|AI practice|not available here/i);
+});
+
+scenario("speak", "a conversation: hear them, record an answer, play it back, read the model, finish", async (t) => {
+  await openSpeak(t);
+  await t.page.locator("#speak button.scene-card", { hasText: "Run a team meeting" }).click();
+  await t.page.waitForSelector("#speak .scene-head");
+  assert.match(await t.page.locator("#speak .scene-head").innerText(), /Sam, a colleague/);
+  assert.match(await t.page.locator("#speak .they").innerText(), /Are we waiting for anyone else/);
+  assert.match(await t.page.locator("#speak .turn-no").innerText(), /1 of 3/);
+  assert.strictEqual(await t.page.locator("#speak .model").count(), 0, "the model answer stays hidden until asked for");
+  const size = await recordSomething(t, "#speak");
+  assert(size > 500, "a recording was made: " + size + " bytes");
+  await t.page.getByRole("button", { name: /Show a model answer/ }).click();
+  assert.match(await t.page.locator("#speak .model").innerText(), /give it one more minute/);
+  assert(await t.page.locator("#speak .useful li").count() >= 2, "phrases to borrow");
+  await t.page.getByRole("button", { name: /^Next/ }).click();
+  assert.match(await t.page.locator("#speak .they").innerText(), /escalation process/);
+  assert.match(await t.page.locator("#speak .turn-no").innerText(), /2 of 3/);
+  assert.strictEqual(await t.page.locator("#speak .model").count(), 0, "a new turn hides the model again");
+  await t.page.getByRole("button", { name: /Show a model answer/ }).click();
+  await t.page.getByRole("button", { name: /^Next/ }).click();
+  await t.page.getByRole("button", { name: /Show a model answer/ }).click();
+  await t.page.getByRole("button", { name: /^Finish/ }).click();
+  await t.page.waitForSelector("#speak .done");
+  assert.match(await t.page.locator("#speak .done").innerText(), /Conversation complete/);
+  const s = await saved(t.page);
+  const days = Object.values(s.days);
+  assert.strictEqual(days.length, 1);
+  assert.strictEqual(days[0].sp, 1, "one conversation counted today");
+  await t.page.locator("#tab-today").click();
+  await t.page.waitForSelector("#today .prow.done");
+  assert.match(await t.page.locator("#today .prow.done").innerText(), /Say it out loud/);
+  assert.match(await t.page.locator("#today .hero h1").innerText(), /1-day streak/);
+});
+
+scenario("speak", "without a microphone the conversation still works, and says why", async (t) => {
+  await t.page.addInitScript(() => {
+    navigator.mediaDevices.getUserMedia = () => Promise.reject(new DOMException("denied", "NotAllowedError"));
+  });
+  await openSpeak(t);
+  await t.page.locator("#speak button.scene-card").first().click();
+  await t.page.getByRole("button", { name: /^Record/ }).click();
+  await t.page.waitForSelector("#speak .rec-note");
+  assert.match(await t.page.locator("#speak .rec-note").innerText(), /microphone is blocked/i);
+  await t.page.getByRole("button", { name: /Show a model answer/ }).click();
+  assert.strictEqual(await t.page.locator("#speak .model").count(), 1);
+});
+
+scenario("speak", "the say-it-aloud exercise in a lesson records the learner too", async (t) => {
+  await openSpeak(t);
+  await t.page.locator("#speak .speak-lessons .lesson").first().click();
+  await t.page.getByRole("button", { name: /Practise your lines/ }).click();
+  await t.page.waitForSelector("#lesson .ex-say");
+  const size = await recordSomething(t, "#lesson .ex-say");
+  assert(size > 500, "a recording was made: " + size + " bytes");
+  await t.page.getByRole("button", { name: /I said it clearly/ }).click();
+  await t.page.waitForSelector("#lesson .fb");
+});
+
+scenario("speak", "no screen mentions Claude, an AI service or an account", async (t) => {
+  await enterApp(t);
+  const bad = [];
+  for (const tab of ["today", "path", "stories", "words", "speak"]) {
+    await t.page.locator("#tab-" + tab).click();
+    await t.page.waitForSelector("#" + tab + ":not([hidden])");
+    await t.page.evaluate(() => { const d = document.querySelector("details.settings"); if (d) d.open = true; });
+    const text = await t.page.locator("#" + tab).innerText();
+    const m = text.match(/Claude|Anthropic|\bAI\b|your account|synced|sign in/i);
+    if (m) bad.push(tab + ": " + m[0]);
+  }
+  assert.deepStrictEqual(bad, []);
+});
+
 // ---------------------------------------------------------------- runner
 
 async function main() {

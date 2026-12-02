@@ -284,7 +284,7 @@ export const Core = (function () {
   }
 
   /* ---------- stats ---------- */
-  function active(d) { return !!d && ((d.rv || 0) + (d.nw || 0) + (d.ls || 0)) > 0; }
+  function active(d) { return !!d && ((d.rv || 0) + (d.nw || 0) + (d.ls || 0) + (d.sp || 0)) > 0; }
   function streak(days, now) {
     var t = startOfDay(now), n = 0;
     if (!active(days[dayKey(t)])) t = addDays(t, -1);
@@ -350,7 +350,8 @@ export const Core = (function () {
       fixes: Array.isArray(r.fixes) ? r.fixes : [],
       settings: {
         newPerDay: Number.isFinite(n) ? clamp(Math.round(n), 1, 20) : 5,
-        mode: ['flash', 'quiz', 'type'].indexOf(st.mode) >= 0 ? st.mode : 'flash'
+        mode: ['flash', 'quiz', 'type'].indexOf(st.mode) >= 0 ? st.mode : 'flash',
+        voice: typeof st.voice === 'string' ? st.voice.slice(0, 120) : ''
       }
     };
   }
