@@ -1,7 +1,7 @@
 # Cadenza: the 200-hour road to C1
 
 Design document · draft 3 · 2026-12-02 (draft 2 plus the owner's additions: real-world listening links, a vocabulary plan, weekly reading and C1 grammar)
-Status: draft 2 was approved by the owner on 2026-12-01 (path A, GitHub Pages; Android test phone; go public after Phase 3 with a small pilot). The owner said yes to the additions below on 2026-12-02; draft 3 as a whole waits for the owner's approval. Phase 0 (section 12) is unchanged. Nothing has been built from this document yet.
+Status: draft 2 was approved by the owner on 2026-12-01 (path A, GitHub Pages; Android test phone; go public after Phase 3 with a small pilot). The owner said yes to the additions below on 2026-12-02 and approved draft 3 as a whole the same day. Phase 0 (section 12) is unchanged. Nothing has been built from this document yet.
 
 Reading guide: sections 1, 2, 14 and 15 are for the owner. Sections 3 to 13 are for the builder.
 
@@ -373,7 +373,7 @@ Each phase ends with a stop where the owner sees screenshots or tries it on a ph
 **Answered on 2026-12-02**
 - **Real podcasts and news:** direct links for each topic instead of clips we write (section 8).
 - **Vocabulary plan, weekly reading and C1 grammar:** yes to all three (sections 6, 7, 8).
-- **Still open:** your approval of draft 3 as a whole. Phase 0 does not wait for it.
+- **Approved:** you approved draft 3 as a whole on 2026-12-02.
 
 **What Phase 0 needs from you**
 1. A free GitHub account whose username and repository name you are happy to keep for good: they become the site address (for example `username.github.io/cadenza`) and the repository is public. A new account with a neutral username keeps your name and employer off the site.
