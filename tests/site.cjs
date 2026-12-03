@@ -754,6 +754,42 @@ scenario("place", "the link never restarts a test that is already under way", as
   assert.match((await t.page.locator(P + " .lcount").innerText()).trim(), /^2\b/, "still on question 2");
 });
 
+// ---------------------------------------------------------------- group: c1 (the C1 grammar units at the end of the path)
+
+scenario("c1", "the path lists the three C1 units, marks them C1, and a C1 grammar lesson can be finished", async (t) => {
+  await enterApp(t);
+  await t.page.locator("#tab-path").click();
+  await t.page.waitForSelector("#path .unit-head");
+  const heads = t.page.locator("#path .unit-head");
+  assert.strictEqual(await heads.count(), 15, "fifteen units on the path");
+  assert.match(await t.page.locator("#path .lede").innerText(), /done of 120\./, "the path counts 120 lessons");
+  for (const i of [12, 13, 14]) assert.match(await heads.nth(i).innerText(), /\bC1\b/, "unit " + (i + 1) + " is marked C1");
+  assert.doesNotMatch(await heads.nth(11).innerText(), /\bC1\b/, "unit 12 is not marked");
+  await heads.nth(12).click();
+  const rows = t.page.locator("#path .unit.open .lesson");
+  assert.strictEqual(await rows.count(), 8, "seven lessons and a checkpoint");
+  assert.match(await rows.nth(0).innerText(), /Grammar · 8 min/);
+  assert.match(await rows.nth(7).innerText(), /Checkpoint/);
+  await rows.nth(0).click();
+  await t.page.waitForSelector("#lesson .lbar");
+  await finishLesson(t.page);
+  assert.match(await t.page.locator("#lesson .done").innerText(), /Lesson complete/);
+  assert.deepStrictEqual(Object.keys((await saved(t.page)).lessons), ["u13-g1"]);
+});
+
+scenario("c1", "the checkpoint of a C1 unit draws on the unit's own grammar", async (t) => {
+  await enterApp(t);
+  await t.page.locator("#tab-path").click();
+  await t.page.waitForSelector("#path .unit-head");
+  await t.page.locator("#path .unit-head").nth(13).click();
+  await t.page.locator("#path .unit.open .lesson").nth(7).click();
+  await t.page.waitForSelector("#lesson .lbar");
+  const total = Number((await t.page.locator("#lesson .lcount").innerText()).split("/")[1]);
+  assert.strictEqual(total, 8, "eight questions, all from the unit's grammar");
+  await finishLesson(t.page);
+  assert.deepStrictEqual(Object.keys((await saved(t.page)).lessons), ["u14-check"]);
+});
+
 // ---------------------------------------------------------------- group: a11y (what a screen reader, a keyboard and a dark screen meet)
 // A full axe-core audit is run by hand (it is not a dependency of the site); these scenarios hold the findings it made.
 

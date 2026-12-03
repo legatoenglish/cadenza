@@ -143,3 +143,23 @@ test('the site has no cookies, analytics or tracking code', () => {
   const files = [...PAGES, ...fs.readdirSync(path.join(root, 'js')).map((f) => 'js/' + f)];
   for (const f of files) if (fs.existsSync(path.join(root, f))) assert.doesNotMatch(read(f), words, f);
 });
+
+test('the numbers and unit names on the home page and in the README match the course', async () => {
+  const { COURSE } = await import('../../js/course.js');
+  const { STORIES } = await import('../../js/stories.js');
+  const html = read('index.html');
+  const stat = (label) => { const m = html.match(new RegExp('<b>(\\d+)</b><span>' + label + '</span>')); return m ? Number(m[1]) : null; };
+  assert.equal(stat('units'), COURSE.units.length, 'units in the hero');
+  assert.equal(stat('lessons'), COURSE.units.reduce((n, u) => n + u.lessons.length, 0), 'lessons in the hero');
+  assert.equal(stat('words and phrases'), COURSE.words.length, 'words in the hero');
+  assert.equal(stat('classic stories'), STORIES.length, 'stories in the hero');
+  const list = html.match(/<ul class="lx-unitlist">([\s\S]*?)<\/ul>/);
+  assert.ok(list, 'the unit list is on the home page');
+  const items = [...list[1].matchAll(/<span>(\d+)<\/span>([^<]+)<\/button>/g)].map((m) => [Number(m[1]), m[2]]);
+  assert.deepEqual(items, COURSE.units.map((u) => [u.n, u.title]), 'the unit list matches the course');
+  const word = { 12: 'twelve', 13: 'thirteen', 14: 'fourteen', 15: 'fifteen', 16: 'sixteen', 17: 'seventeen', 18: 'eighteen' }[COURSE.units.length];
+  assert.ok(word, 'a number in words for ' + COURSE.units.length + ' units');
+  assert.ok(html.includes(word + '-unit course'), 'the hero says "' + word + '-unit course"');
+  assert.ok(html.includes('The ' + word + ' units'), 'the units heading says "The ' + word + ' units"');
+  assert.ok(read('README.md').includes(word + ' units'), 'the README says "' + word + ' units"');
+});

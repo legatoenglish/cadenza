@@ -791,7 +791,7 @@ function renderPath() {
     var p = unitProgress(u), open = el._open === u.n;
     var head = h('button', { class: 'unit-head', type: 'button', 'aria-expanded': open ? 'true' : 'false' }, [
       h('span', { class: 'unit-n' + (p.done === p.total ? ' full' : ''), text: p.done === p.total ? '' : String(u.n) }, p.done === p.total ? [icon('check', 18)] : null),
-      h('span', { class: 'unit-t' }, [S.st.placed && S.st.placed.unit === u.n ? h('span', { class: 'unit-chip', text: 'Your start' }) : null, h('strong', { text: u.title }), h('span', { class: 'unit-b', text: u.blurb })]),
+      h('span', { class: 'unit-t' }, [S.st.placed && S.st.placed.unit === u.n ? h('span', { class: 'unit-chip', text: 'Your start' }) : (u.level ? h('span', { class: 'unit-chip c1', text: u.level }) : null), h('strong', { text: u.title }), h('span', { class: 'unit-b', text: u.blurb })]),
       h('span', { class: 'unit-p', text: p.done + '/' + p.total })
     ]);
     head.addEventListener('click', function () { el._open = open ? 0 : u.n; renderPath(); });

@@ -9,7 +9,7 @@ Address: https://legatoenglish.github.io/cadenza/
 ## What is in it
 
 - **Today**: three steps a day (a lesson, a review, a conversation), a streak and a weekly view.
-- **Path**: twelve units of short lessons: words, grammar, sounds, speaking and a checkpoint at the end of each unit.
+- **Path**: fifteen units of short lessons: words, grammar, sounds, speaking and a checkpoint at the end of each unit. The last three units are C1 grammar.
 - **Stories**: four public-domain stories to read, hear and look words up in.
 - **Words**: spaced review of the words learned, your own words, export to Anki or CSV.
 - **Speak**: speaking lessons and fourteen scripted conversations. Hear the other person, record your answer, play it back, then read a model answer. Recordings stay in memory and are never saved or sent.

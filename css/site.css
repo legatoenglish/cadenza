@@ -764,6 +764,7 @@ html.mode-home #update-bar { bottom: calc(14px + env(safe-area-inset-bottom)); }
 .place-note p { flex: 1 1 220px; }
 .place-settings { margin: 14px 0 6px; padding-top: 10px; border-top: 1px solid var(--line); display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
 .unit-chip { align-self: flex-start; margin-bottom: 3px; padding: 1px 9px; border-radius: 999px; font-size: .75rem; font-weight: 700; line-height: 1.5; background: var(--marker); color: var(--marker-ink); }
+.unit-chip.c1 { background: var(--ink); color: var(--paper); }
 
 .lcount { white-space: nowrap; min-width: 3.4em; }
 .pq { border: 0; padding: 0; margin: 0; min-width: 0; }
