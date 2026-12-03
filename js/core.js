@@ -333,6 +333,16 @@ export const Core = (function () {
   }
 
   /* ---------- saved state ---------- */
+  /* the result of the placement test: when, how many levels were passed, the unit to start at, and the score for each level.
+     A result that does not make sense is dropped rather than repaired. */
+  function cleanPlaced(p) {
+    if (!isObj(p)) return null;
+    var passed = p.passed, unit = p.unit;
+    if (!(Number.isInteger(passed) && passed >= 0 && passed <= 6)) return null;
+    if (!(Number.isInteger(unit) && unit >= 1 && unit <= 99)) return null;
+    var scores = Array.isArray(p.scores) ? p.scores.slice(0, 6).map(function (x) { var n = num(x, 0, 4, 0); return Math.floor(n); }) : [];
+    return { at: num(p.at, 0, TS_MAX, 0), passed: passed, unit: unit, scores: scores };
+  }
   function normalizeState(raw) {
     var r = isObj(raw) ? raw : {};
     var st = isObj(r.settings) ? r.settings : {};
@@ -340,6 +350,7 @@ export const Core = (function () {
     return {
       v: 1,
       u: Number(r.u) || 0,
+      placed: cleanPlaced(r.placed),
       cards: isObj(r.cards) ? r.cards : {},
       custom: Array.isArray(r.custom) ? r.custom : [],
       days: isObj(r.days) ? r.days : {},

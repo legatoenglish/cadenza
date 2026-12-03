@@ -3,6 +3,7 @@ import { Core } from './core.js';
 import { COURSE } from './course.js';
 import { STORIES } from './stories.js';
 import { EXTRA_SCENES, SCRIPTS } from './scenes.js';
+import { Placement } from './placement.js';
 
 
 
@@ -237,7 +238,12 @@ function completeLesson(id, score) {
 }
 /* asks the browser not to clear this site's saved progress when it is short of space */
 function keepStorage() { try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) { /* ignore */ } }
-function nextLesson() { return allLessons().filter(function (l) { return !isDone(l.id); })[0] || null; }
+/* the unit the placement test chose, or 1. Earlier units stay open on the path; they are just not "next". */
+function placedUnit() { var p = S.st.placed; return p && p.unit >= 1 && p.unit <= COURSE.units.length ? p.unit : 1; }
+function nextLesson() {
+  var from = placedUnit(), open = allLessons().filter(function (l) { return !isDone(l.id); });
+  return open.filter(function (l) { return l.unit >= from; })[0] || open[0] || null;
+}
 function unitProgress(u) {
   var done = u.lessons.filter(function (l) { return isDone(l.id); }).length;
   return { done: done, total: u.lessons.length };
@@ -765,6 +771,12 @@ function startLessonFresh(id) { window._currentScreen = 'path'; startLesson(id);
 /* ---------- the path: every lesson, in order ---------- */
 var TYPE_TAG = { vocab: 'Words', grammar: 'Grammar', sound: 'Sound', speak: 'Speaking', check: 'Checkpoint' };
 
+/* the path opens on the learner's unit; when that unit is far down the page, bring it up so it is the first thing seen */
+function showOpenUnit() {
+  var u = $('#path .unit.open');
+  if (!u || u.getBoundingClientRect().top + window.scrollY <= window.innerHeight * 0.55) return;
+  try { u.scrollIntoView({ block: 'start', behavior: 'instant' }); } catch (e) { try { u.scrollIntoView(true); } catch (e2) { /* ignore */ } }
+}
 function renderPath() {
   var el = $('#path');
   clear(el);
@@ -773,12 +785,13 @@ function renderPath() {
   el.appendChild(h('h1', { text: 'Your path' }));
   el.appendChild(h('p', { class: 'lede', text: plural(done, 'lesson') + ' done of ' + all.length + '. Go in order. Each lesson takes about 8 minutes.' }));
   el.appendChild(h('div', { class: 'bar big' }, [h('i', { style: 'width:' + Math.round(100 * done / Math.max(1, all.length)) + '%' })]));
+  el.appendChild(placeNote());
 
   COURSE.units.forEach(function (u) {
     var p = unitProgress(u), open = el._open === u.n;
     var head = h('button', { class: 'unit-head', type: 'button', 'aria-expanded': open ? 'true' : 'false' }, [
       h('span', { class: 'unit-n' + (p.done === p.total ? ' full' : ''), text: p.done === p.total ? '' : String(u.n) }, p.done === p.total ? [icon('check', 18)] : null),
-      h('span', { class: 'unit-t' }, [h('strong', { text: u.title }), h('span', { class: 'unit-b', text: u.blurb })]),
+      h('span', { class: 'unit-t' }, [S.st.placed && S.st.placed.unit === u.n ? h('span', { class: 'unit-chip', text: 'Your start' }) : null, h('strong', { text: u.title }), h('span', { class: 'unit-b', text: u.blurb })]),
       h('span', { class: 'unit-p', text: p.done + '/' + p.total })
     ]);
     head.addEventListener('click', function () { el._open = open ? 0 : u.n; renderPath(); });
@@ -1140,7 +1153,8 @@ function renderToday() {
   plan.appendChild(planRow(2, 'Review your words', rvSub, !!day.rv && !c.due, c.due + c.fresh ? function () { startReview(); } : function () { navigate('words'); }));
   plan.appendChild(planRow(3, 'Say it out loud', day.sp ? 'Done today. Practise another conversation' : 'Record yourself in a work conversation', !!day.sp, function () { navigate('speak'); }));
   var tg = h('div', { class: 'tgrid' }), tr = h('div', { class: 'tright' });
-  var left = h('div', { class: 'tleft' }, [plan]), nudge = backupNudge();
+  var left = h('div', { class: 'tleft' }, [plan]), nudge = backupNudge(), offer = placeOffer();
+  if (offer) left.appendChild(offer);
   if (nudge) left.appendChild(nudge);
   tg.appendChild(left); tg.appendChild(tr); el.appendChild(tg);
 
@@ -1284,6 +1298,7 @@ function settingsBlock() {
       wrap.appendChild(sel('Voice', vs, AUDIO.voice ? AUDIO.voice.name : '', function (v) { S.st.settings.voice = v; bump(); loadVoices(); sayText('Hello, this is my voice.'); }));
     }
   }
+  wrap.appendChild(placeSettings());
   wrap.appendChild(backupBlock());
   wrap.appendChild(h('p', { class: 'small muted', text: 'Your progress is saved on this device only. Once the site has loaded, lessons, stories and words work offline in most browsers.' }));
   wrap.appendChild(h('p', { class: 'small muted', text: 'Pronunciations come from the CMU Pronouncing Dictionary (Carnegie Mellon University). The speaker buttons use your device\'s American English voice. Lessons are written for this site.' }));
@@ -1296,10 +1311,203 @@ function settingsBlock() {
 }
 
 
+/* -- app.11b-placement.js -- */
+/* ---------- the placement test: up to 24 questions, nothing marked until the end, an estimate and a starting unit ---------- */
+var PL = null;
+var PL_KIND = { grammar: 'Grammar', vocab: 'Vocabulary', reading: 'Reading', stress: 'Word stress', style: 'Formal or informal' };
+
+function unitByNumber(n) { return COURSE.units.filter(function (u) { return u.n === n; })[0] || COURSE.units[0]; }
+function lessonsDone() { return Object.keys(S.st.lessons).filter(isDone).length; }
+function shortDate(ts) { return ts ? new Date(ts).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : ''; }
+function placedPhrase(p) { return p.passed ? 'at ' + Placement.levelFor(p.passed) : 'below B1'; }
+function focusEl(el) { try { el.focus({ preventScroll: true }); } catch (e) { /* ignore */ } }
+
+/* where the test is offered: a card on Today until there is progress, a line on the path, a block in Settings */
+function placeOffer() {
+  if (S.st.placed || lessonsDone()) return null;
+  return h('div', { class: 'place-card' }, [
+    h('strong', { text: 'Not sure where to start?' }),
+    h('p', { class: 'small', text: 'A placement test of about 10 minutes finds the unit that fits you. Or just begin with Unit 1.' }),
+    h('div', { class: 'row' }, [h('button', { class: 'btn small', type: 'button', text: 'Take the placement test', onclick: function () { startPlacement(); } })])
+  ]);
+}
+function placeNote() {
+  var p = S.st.placed;
+  return h('div', { class: 'place-note' }, [
+    h('p', { class: 'small', text: p ? 'Placed ' + placedPhrase(p) + (p.at ? ' on ' + shortDate(p.at) : '') + '. Start: Unit ' + p.unit + '.' : 'Not sure where to start? A 10-minute placement test finds the unit that fits you.' }),
+    h('button', { class: 'btn small', type: 'button', text: p ? 'Retake the test' : 'Take the placement test', onclick: function () { startPlacement(); } })
+  ]);
+}
+function placeSettings() {
+  var p = S.st.placed;
+  return h('div', { class: 'place-settings' }, [
+    h('strong', { text: 'Placement test' }),
+    h('p', { class: 'small muted', text: p ? 'Estimated level: ' + Placement.levelFor(p.passed) + (p.at ? ', ' + shortDate(p.at) : '') + '. Start at Unit ' + p.unit + '.' : 'Not taken yet. It takes about 10 minutes.' }),
+    h('button', { class: 'btn small soft', type: 'button', text: p ? 'Retake the test' : 'Take the placement test', onclick: function () { startPlacement(); } })
+  ]);
+}
+
+function startPlacement() {
+  var back = window._currentScreen;
+  PL = { run: null, phase: 'intro', pick: null, res: null, ret: !back || back === 'place' ? 'today' : back };
+  navigate('place');
+  paintPlace();
+}
+function endPlacement() { var r = PL ? PL.ret : 'today'; PL = null; navigate(r); }
+/* the cross asks first only when there are answers that would be lost */
+function leavePlacement() {
+  if (!PL) return;
+  if (PL.phase !== 'q' || !PL.run || !PL.run.answers.length) { endPlacement(); return; }
+  askConfirm({ title: 'Leave the test?', body: 'Your answers so far are not saved. You can take the test again at any time.', yes: 'Leave', no: 'Keep going', onYes: endPlacement });
+}
+function closeBtn(label, fn) { return h('button', { class: 'icon-btn', type: 'button', 'aria-label': label, onclick: fn }, [icon('close', 20)]); }
+
+function paintPlace() {
+  var el = $('#place');
+  if (!el || !PL) return;
+  clear(el);
+  if (PL.phase === 'intro') placeIntro(el);
+  else if (PL.phase === 'q') placeQuestion(el);
+  else placeResult(el);
+  window.scrollTo(0, 0);
+}
+
+function placeIntro(el) {
+  var title = h('h1', { text: 'Placement test', tabindex: '-1' });
+  el.appendChild(h('div', { class: 'lbar' }, [closeBtn('Close the placement test', endPlacement)]));
+  el.appendChild(h('div', { class: 'lbody' }, [
+    h('div', { class: 'lhead' }, [h('p', { class: 'kicker', text: 'About 10 minutes' }), title]),
+    h('p', { class: 'lede', text: 'Find the unit that fits you. You will see up to 24 questions, from easier to harder. The test stops early when the questions become too hard.' }),
+    h('ul', { class: 'keys' }, [
+      h('li', { text: 'Nothing is marked while you answer. At the end you can review your mistakes.' }),
+      h('li', { text: 'If you are not sure, choose "I don\'t know". A lucky guess can place you too high.' }),
+      h('li', { text: 'It checks reading, grammar, vocabulary and word stress. It does not check listening or speaking, so the result is an estimate, not an exam.' }),
+      h('li', { text: 'Nothing leaves your device. If you stop before the end, nothing is saved.' })
+    ]),
+    h('div', { class: 'ex-foot stack' }, [
+      h('button', { class: 'btn primary block', type: 'button', text: 'Start the test', onclick: function () { PL.run = Placement.start(Math.random); PL.phase = 'q'; paintPlace(); } }),
+      h('button', { class: 'btn soft block', type: 'button', text: 'Not now', onclick: endPlacement })
+    ])
+  ]));
+  focusEl(title);
+}
+
+function placeQuestion(el) {
+  var run = PL.run, q = Placement.current(run), p = Placement.progress(run);
+  PL.pick = null;
+  el.appendChild(h('h1', { class: 'sr-only', text: 'Placement test' }));
+  el.appendChild(h('div', { class: 'lbar' }, [
+    closeBtn('Leave the test', leavePlacement),
+    h('div', { class: 'track', role: 'progressbar', 'aria-label': 'Test progress', 'aria-valuemin': '0', 'aria-valuemax': String(p.total), 'aria-valuenow': String(p.answered), 'aria-valuetext': 'Question ' + (p.answered + 1) + ' of up to ' + p.total }, [h('i', { style: 'width:' + Math.round(100 * p.answered / p.total) + '%' })]),
+    h('span', { class: 'lcount', text: (p.answered + 1) + '/' + p.total })
+  ]));
+  var body = h('div', { class: 'lbody' });
+  body.appendChild(h('p', { class: 'ex-kind', text: PL_KIND[q.kind] || 'Question' }));
+  if (q.ctx) body.appendChild(h('blockquote', { class: 'pq-ctx', id: 'pq-ctx', text: q.ctx }));
+  var legend = h('legend', { class: 'pq-q' });
+  String(q.q).split('___').forEach(function (part, i, all) {
+    if (part) legend.appendChild(doc.createTextNode(part));
+    if (i < all.length - 1) { legend.appendChild(h('span', { class: 'blank', 'aria-hidden': 'true' }, ' ')); legend.appendChild(h('span', { class: 'sr-only', text: ' blank ' })); }
+  });
+  var next = h('button', { class: 'btn primary block', type: 'button', text: 'Next', disabled: true, onclick: placeNext });
+  var list = h('div', { class: 'popts' });
+  function opt(i, text, v) {
+    var id = 'pq-' + p.answered + '-' + i;
+    var inp = h('input', { type: 'radio', name: 'pq', id: id, value: String(v) });
+    inp.addEventListener('change', function () { PL.pick = v; next.disabled = false; });
+    return h('label', { class: 'popt' + (v === -1 ? ' idk' : ''), for: id }, [inp, h('span', { class: 'popt-t', text: text })]);
+  }
+  q.o.forEach(function (t, i) { list.appendChild(opt(i, t, i)); });
+  list.appendChild(opt(4, 'I don\'t know', -1));
+  var fs = h('fieldset', { class: 'pq', 'data-qid': q.id, tabindex: '-1', 'aria-describedby': q.ctx ? 'pq-ctx' : null }, [legend, list]);
+  body.appendChild(fs);
+  body.appendChild(h('div', { class: 'ex-foot' }, [next]));
+  el.appendChild(body);
+  focusEl(fs);
+}
+
+function placeNext() {
+  if (!PL || PL.pick === null) return;
+  PL.run = Placement.answer(PL.run, PL.pick);
+  PL.pick = null;
+  if (PL.run.done) { PL.phase = 'result'; finishPlacement(); }
+  paintPlace();
+}
+
+/* the only place a result is saved: when the test is finished */
+function finishPlacement() {
+  var res = Placement.result(PL.run), path = $('#path');
+  PL.res = res;
+  S.st.placed = { at: Date.now(), passed: res.passed, unit: res.unit, scores: res.scores.slice() };
+  bump();
+  if (path) path._open = undefined;
+}
+
+function placeResult(el) {
+  var res = PL.res, u = unitByNumber(res.unit), nl = nextLesson();
+  var head = h('h1', { text: 'Estimated level: ' + res.level, tabindex: '-1' });
+  el.appendChild(h('div', { class: 'lbar' }, [closeBtn('Close the result', endPlacement)]));
+  var body = h('div', { class: 'lbody place-result' }, [
+    h('div', { class: 'lhead' }, [h('p', { class: 'kicker', text: 'Your result' }), head]),
+    h('p', { class: 'lede', text: res.correct + ' of ' + res.asked + ' answers right.' + (res.early ? ' The test stopped after ' + res.asked + ' questions because they were getting too hard.' : '') })
+  ]);
+  var advice = res.note === 'below'
+    ? 'Everyday English is still being built, and that is fine. This course starts a little higher, so Unit 1 will be a stretch. Go slowly and repeat each lesson. You can take this test again in a month.'
+    : res.note === 'top'
+      ? 'You passed every level, so most units will be review. Open any unit from your path, and use the Speak tab for conversation practice.'
+      : 'This is where the grammar starts to be new for you. If it feels too hard, open an earlier unit from your path. If it feels too easy, skip ahead.';
+  var go = h('div', { class: 'row' });
+  if (nl) go.appendChild(h('button', { class: 'btn primary', type: 'button', text: lessonsDone() ? 'Next lesson: ' + nl.title : 'Start Unit ' + nl.unit, onclick: function () { var id = nl.id; PL = null; startLessonFresh(id); } }));
+  go.appendChild(h('button', { class: 'btn', type: 'button', text: 'See your path', onclick: function () { PL = null; navigate('path'); } }));
+  body.appendChild(h('div', { class: 'place-start' }, [h('h2', { text: 'Start at Unit ' + u.n + ': ' + u.title }), h('p', { text: advice }), go]));
+  var ol = h('ol', { class: 'pr-levels', 'aria-labelledby': 'pr-h' });
+  res.scores.forEach(function (sc, i) {
+    var t = Placement.TIERS[i], ok = sc >= Placement.PASS;
+    ol.appendChild(h('li', { class: 'pr-level' + (ok ? ' passed' : '') }, [
+      h('span', { class: 'pr-lv', text: t.level }),
+      h('span', { class: 'pr-name', text: t.name }),
+      h('span', { class: 'pr-score', text: sc + ' of ' + Placement.PER_TIER + (ok ? ' · passed' : '') })
+    ]));
+  });
+  body.appendChild(h('h2', { class: 'pr-h', id: 'pr-h', text: 'Your score on each level' }));
+  body.appendChild(ol);
+  if (res.missed.length) {
+    var list = h('ol', { class: 'pm-list' });
+    res.missed.forEach(function (m) {
+      var q = m.item, said = m.choice === -1 ? 'I don\'t know' : q.o[m.choice];
+      list.appendChild(h('li', {}, [
+        q.ctx ? h('p', { class: 'pm-ctx', text: q.ctx }) : null,
+        h('p', { class: 'pm-q', text: q.q.indexOf('___') >= 0 ? q.q.replace('___', m.right) : q.q }),
+        h('p', { class: 'bad-t', text: 'You chose: ' + said }),
+        h('p', { text: 'Answer: ' + m.right }),
+        h('p', { class: 'small', text: q.why })
+      ]));
+    });
+    body.appendChild(h('details', { class: 'place-missed' }, [h('summary', { text: 'Review your mistakes (' + res.missed.length + ')' }), list]));
+  }
+  body.appendChild(h('p', { class: 'small muted', text: 'This is an estimate from reading, grammar, vocabulary and word stress. It does not check listening or speaking. The result is saved on this device with your progress.' }));
+  el.appendChild(body);
+  focusEl(head);
+}
+
+/* keys in the test: 1 to 4 choose an answer, 5 is "I don't know", Enter on an answer goes on, Esc leaves.
+   This listener comes before the global one, which ignores keys typed on an input. */
+doc.addEventListener('keydown', function (e) {
+  if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (window._currentScreen !== 'place' || !PL || doc.querySelector('.modal')) return;
+  if (e.key === 'Escape') { e.preventDefault(); leavePlacement(); return; }
+  if (PL.phase !== 'q') return;
+  if (/^[1-5]$/.test(e.key)) {
+    var r = doc.querySelectorAll('#place fieldset.pq input[type=radio]')[+e.key - 1];
+    if (r) { e.preventDefault(); r.click(); focusEl(r); }
+  } else if (e.key === 'Enter' && e.target && e.target.type === 'radio' && PL.pick !== null) { e.preventDefault(); placeNext(); }
+}, true);
+
+
 /* -- app.12-main.js -- */
 /* ---------- screens and start-up ---------- */
 var TABS = [['today', 'Today', 'today'], ['path', 'Path', 'path'], ['stories', 'Stories', 'stories'], ['words', 'Words', 'words'], ['speak', 'Speak', 'speak']];
-var FULL = ['lesson', 'review', 'story'];
+var FULL = ['lesson', 'review', 'story', 'place'];
 
 
 /* -- app.13-stories.js -- */
@@ -1565,6 +1773,7 @@ function navigate(id) {
   else if (id === 'words') renderWords();
   else if (id === 'speak') renderSpeak();
   window.scrollTo(0, 0);
+  if (id === 'path') showOpenUnit();
 }
 
 function buildShell() {
@@ -1602,7 +1811,8 @@ function showShortcuts() {
     [['1', '2', '3', '4', '5'], 'Go to Today, Path, Stories, Words or Speak'],
     [['Space'], 'Show the answer in a review'],
     [['1', '2', '3', '4'], 'Grade a review: Again, Hard, Good, Easy'],
-    [['Esc'], 'Close a window, or leave a story'],
+    [['1', '2', '3', '4', '5'], 'In the placement test, choose an answer (5 means not sure)'],
+    [['Esc'], 'Close a window, or leave a story or the placement test'],
     [['?'], 'Open this list']
   ];
   var dl = h('dl', { class: 'sc-list' });
@@ -1617,7 +1827,7 @@ function showShortcuts() {
 function askConfirm(o) {
   openSheet(o.title, 'alertdialog', function (close) {
     return [h('h2', { text: o.title }), h('p', { text: o.body }), h('div', { class: 'row' }, [
-      h('button', { class: 'btn soft', type: 'button', text: 'Cancel', onclick: close }),
+      h('button', { class: 'btn soft', type: 'button', text: o.no || 'Cancel', onclick: close }),
       h('button', { class: 'btn danger', type: 'button', text: o.yes, onclick: function () { close(); o.onYes(); } })
     ])];
   }, '.btn.soft');

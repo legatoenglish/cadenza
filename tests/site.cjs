@@ -446,6 +446,266 @@ scenario("backup", "Later puts the suggestion off for a few days", async (t) => 
   assert.strictEqual(await t.page.locator("#today .backup-nudge").count(), 0);
 });
 
+// ---------------------------------------------------------------- group: place (the placement test)
+
+const P = "#place";
+const PLACE_MODULE = (t) => t.base + "js/placement.js";
+// the questions as the site itself holds them, so a test can answer the way a learner who knows (or does not know) would
+const getBank = (t) => t.page.evaluate(async (u) => (await import(u)).Placement.BANK.map((q) => ({ id: q.id, tier: q.tier, right: q.o[q.a] })), PLACE_MODULE(t));
+
+async function openPlacement(t) {
+  await t.page.locator("#today .place-card").getByRole("button", { name: "Take the placement test" }).click();
+  await t.page.waitForSelector(P + " h1");
+}
+async function startTest(t) {
+  await openPlacement(t);
+  await t.page.locator(P).getByRole("button", { name: "Start the test" }).click();
+  await t.page.waitForSelector(P + " fieldset.pq");
+}
+// answers every question until the result shows; how(q, n) says "right", "wrong" or "idk". Returns how many were answered.
+async function answerTest(t, how) {
+  const bank = await getBank(t);
+  const box = t.page.locator(P);
+  for (let n = 0; n < 30; n++) {
+    if (await box.locator(".place-result").count()) return n;
+    const fs = box.locator("fieldset.pq");
+    await fs.waitFor();
+    const id = await fs.getAttribute("data-qid");
+    const q = bank.find((b) => b.id === id);
+    const mode = how(q, n);
+    if (mode === "idk") await box.getByLabel("I don't know", { exact: true }).check();
+    else {
+      const texts = await box.locator("label.popt:not(.idk) .popt-t").allInnerTexts();
+      const pick = mode === "right" ? q.right : texts.find((x) => x !== q.right);
+      await box.getByLabel(pick, { exact: true }).check();
+    }
+    await box.getByRole("button", { name: "Next" }).click();
+  }
+  throw new Error("the test did not finish in 30 questions");
+}
+const placed = async (page) => (await saved(page) || {}).placed || null;
+
+scenario("place", "Today offers the placement test to a new learner, and stops offering it once there is progress", async (t) => {
+  await enterApp(t);
+  const card = t.page.locator("#today .place-card");
+  assert.strictEqual(await card.count(), 1);
+  assert.match(await card.innerText(), /10 minutes/);
+  await oneLessonDone(t);
+  assert.strictEqual(await t.page.locator("#today .place-card").count(), 0);
+});
+
+scenario("place", "the test introduces itself, can be left, and saves nothing until it is finished", async (t) => {
+  await enterApp(t);
+  await openPlacement(t);
+  const text = await t.page.locator(P).innerText();
+  assert.match(text, /Placement test/);
+  assert.match(text, /about 10 minutes/i);
+  assert.match(text, /up to 24 questions/i);
+  assert.match(text, /I don't know/);
+  assert.match(text, /estimate/i);
+  assert.doesNotMatch(text, /Claude|Anthropic|\bAI\b|your account|synced|sign in/i);
+  await t.page.locator(P).getByRole("button", { name: "Not now" }).click();
+  await t.page.waitForSelector("#today:not([hidden]) .hero h1");
+  assert.strictEqual(await saved(t.page), null, "nothing is stored by looking at the test");
+
+  await startTest(t);
+  await answerOne(t, "idk");
+  await answerOne(t, "idk");
+  await t.page.locator(P).getByRole("button", { name: "Leave the test" }).click();
+  const dialog = t.page.getByRole("alertdialog");
+  await dialog.waitFor();
+  assert.match(await dialog.innerText(), /not saved/i);
+  await dialog.getByRole("button", { name: "Keep going" }).click();
+  assert.strictEqual(await t.page.locator(P + " fieldset.pq").count(), 1, "still on a question");
+  await t.page.locator(P).getByRole("button", { name: "Leave the test" }).click();
+  await t.page.getByRole("alertdialog").getByRole("button", { name: "Leave" }).click();
+  await t.page.waitForSelector("#today:not([hidden]) .hero h1");
+  assert.strictEqual(await saved(t.page), null, "leaving early stores nothing");
+});
+
+async function answerOne(t, mode) {
+  const box = t.page.locator(P);
+  if (mode === "idk") await box.getByLabel("I don't know", { exact: true }).check();
+  else await box.locator("label.popt:not(.idk) input").first().check();
+  await box.getByRole("button", { name: "Next" }).click();
+}
+
+scenario("place", "Next waits for an answer, and the number keys choose: 1 to 4 for the answers, 5 for I don't know", async (t) => {
+  await enterApp(t);
+  await startTest(t);
+  const next = t.page.locator(P).getByRole("button", { name: "Next" });
+  assert.strictEqual(await next.isDisabled(), true);
+  await t.page.keyboard.press("2");
+  const radios = t.page.locator(P + " fieldset.pq input[type=radio]");
+  assert.strictEqual(await radios.count(), 5);
+  assert.strictEqual(await radios.nth(1).isChecked(), true);
+  assert.strictEqual(await next.isDisabled(), false);
+  await t.page.keyboard.press("5");
+  assert.strictEqual(await radios.nth(4).isChecked(), true);
+  assert.strictEqual(await radios.nth(1).isChecked(), false);
+  assert.match(await radios.nth(4).locator("xpath=..").innerText(), /I don't know/);
+});
+
+scenario("place", "knowing everything: 24 questions, level C1, start at Unit 11, and the path shows it", async (t) => {
+  await enterApp(t);
+  await startTest(t);
+  const n = await answerTest(t, () => "right");
+  assert.strictEqual(n, 24);
+  const box = t.page.locator(P);
+  assert.match(await box.locator("h1").innerText(), /Estimated level: C1/);
+  assert.match(await box.locator(".place-start").innerText(), /Unit 11/);
+  assert.match(await box.innerText(), /estimate/i);
+  assert.doesNotMatch(await box.innerText(), /Claude|Anthropic|\bAI\b|your account|synced|sign in/i);
+  const p = await placed(t.page);
+  assert.deepStrictEqual({ passed: p.passed, unit: p.unit, scores: p.scores }, { passed: 6, unit: 11, scores: [4, 4, 4, 4, 4, 4] });
+  assert.ok(p.at > 0);
+  await box.getByRole("button", { name: "See your path" }).click();
+  await t.page.waitForSelector("#path:not([hidden]) .unit.open");
+  assert.match(await t.page.locator("#path .unit.open").innerText(), /Everyday and social English/);
+  assert.match(await t.page.locator("#path .unit.open .unit-chip").innerText(), /Your start/);
+  assert.match(await t.page.locator("#path .place-note").innerText(), /C1/);
+  await t.page.locator("#tab-today").click();
+  await t.page.waitForSelector("#today:not([hidden]) .hero h1");
+  assert.match(await t.page.locator("#today .prow").first().innerText(), /Unit 11/);
+  assert.strictEqual(await t.page.locator("#today .place-card").count(), 0, "the offer is gone once placed");
+  assert.deepStrictEqual(t.external, []);
+});
+
+scenario("place", "knowing nothing: it stops after four questions, says so kindly, and starts at Unit 1", async (t) => {
+  await enterApp(t);
+  await startTest(t);
+  const n = await answerTest(t, () => "idk");
+  assert.strictEqual(n, 4);
+  const box = t.page.locator(P);
+  assert.match(await box.locator("h1").innerText(), /below B1/i);
+  const text = await box.innerText();
+  assert.match(text, /stopped after 4 questions/i);
+  assert.match(await box.locator(".place-start").innerText(), /Unit 1\b/);
+  assert.match(text, /starts a little higher|stretch/i);
+  const p = await placed(t.page);
+  assert.deepStrictEqual({ passed: p.passed, unit: p.unit }, { passed: 0, unit: 1 });
+  // the mistakes, with the answer and the reason
+  const missed = box.locator("details.place-missed");
+  assert.match(await missed.locator("summary").innerText(), /\(4\)/);
+  await missed.locator("summary").click();
+  assert.strictEqual(await missed.locator("li").count(), 4);
+  const first = await missed.locator("li").first().innerText();
+  assert.match(first, /You chose: I don't know/);
+  assert.match(first, /Answer: /);
+});
+
+scenario("place", "a middle learner is placed at B2 and Unit 7 without anything being marked done", async (t) => {
+  await enterApp(t);
+  await startTest(t);
+  const n = await answerTest(t, (q) => (q.tier <= 3 ? "right" : "wrong"));
+  assert.strictEqual(n, 16, "right on three levels, then none right on level 4");
+  const box = t.page.locator(P);
+  assert.match(await box.locator("h1").innerText(), /Estimated level: B2\b/);
+  assert.match(await box.locator(".place-start").innerText(), /Unit 7/);
+  const s = await saved(t.page);
+  assert.strictEqual(s.placed.unit, 7);
+  assert.deepStrictEqual(Object.keys(s.lessons), [], "no lesson is marked done by a test");
+  assert.deepStrictEqual(s.placed.scores, [4, 4, 4, 0]);
+  await box.getByRole("button", { name: /^Start Unit 7/ }).click();
+  await t.page.waitForSelector("#lesson .lbar");
+  await t.page.locator("#lesson").getByRole("button", { name: "Leave the lesson" }).click();
+  await t.page.waitForSelector("#path:not([hidden]) .unit.open");
+  // earlier units stay open to the learner
+  await t.page.locator("#path .unit-head").first().click();
+  assert.strictEqual(await t.page.locator("#path .lesson.done").count(), 0);
+  await t.page.locator("#path .unit.open .lesson").first().click();
+  await t.page.waitForSelector("#lesson .lbar");
+});
+
+scenario("place", "Settings shows the result and a retake; a retake that is not finished changes nothing", async (t) => {
+  await enterApp(t);
+  await startTest(t);
+  await answerTest(t, (q) => (q.tier <= 3 ? "right" : "wrong"));
+  await t.page.locator(P).getByRole("button", { name: "See your path" }).click();
+  await t.page.locator("#tab-today").click();
+  await t.page.waitForSelector("#today:not([hidden]) .hero h1");
+  await openSettings(t.page);
+  const box = t.page.locator("#today .place-settings");
+  assert.match(await box.innerText(), /B2/);
+  assert.match(await box.innerText(), /Unit 7/);
+  const before = await placed(t.page);
+  await box.getByRole("button", { name: "Retake the test" }).click();
+  await t.page.locator(P).getByRole("button", { name: "Start the test" }).click();
+  await answerOne(t, "idk");
+  await t.page.locator(P).getByRole("button", { name: "Leave the test" }).click();
+  await t.page.getByRole("alertdialog").getByRole("button", { name: "Leave" }).click();
+  await t.page.waitForSelector("#today:not([hidden]) .hero h1");
+  assert.deepStrictEqual(await placed(t.page), before, "the old result stands");
+  await openSettings(t.page);
+  await t.page.locator("#today .place-settings").getByRole("button", { name: "Retake the test" }).click();
+  await t.page.locator(P).getByRole("button", { name: "Start the test" }).click();
+  await answerTest(t, () => "right");
+  assert.strictEqual((await placed(t.page)).passed, 6, "a finished retake replaces it");
+});
+
+scenario("place", "the path offers the test before the learner is placed, and states the result afterwards; both survive a reload", async (t) => {
+  await enterApp(t);
+  await t.page.locator("#tab-path").click();
+  await t.page.waitForSelector("#path:not([hidden]) h1");
+  const note = t.page.locator("#path .place-note");
+  assert.match(await note.innerText(), /Not sure where to start/);
+  await note.getByRole("button", { name: "Take the placement test" }).click();
+  await t.page.locator(P).getByRole("button", { name: "Start the test" }).click();
+  await answerTest(t, (q) => (q.tier <= 2 ? "right" : "wrong"));
+  assert.match(await t.page.locator(P + " h1").innerText(), /B1\+/);
+  await t.page.locator(P).getByRole("button", { name: "See your path" }).click();
+  await t.page.waitForSelector("#path:not([hidden]) .unit.open");
+  assert.match(await t.page.locator("#path .unit.open .unit-head").innerText(), /Give feedback and coach/);
+  assert.match(await t.page.locator("#path .place-note").innerText(), /B1\+.*Unit 4/s);
+  await reenter(t);
+  await t.page.locator("#tab-path").click();
+  await t.page.waitForSelector("#path:not([hidden]) .place-note");
+  assert.match(await t.page.locator("#path .place-note").innerText(), /B1\+.*Unit 4/s);
+});
+
+scenario("place", "the test works from the keyboard alone: digits choose, Enter goes on, Esc leaves (and asks first when answers would be lost)", async (t) => {
+  await enterApp(t);
+  await openPlacement(t);
+  await t.page.keyboard.press("Escape");
+  await t.page.waitForSelector("#today:not([hidden]) .hero h1");
+  await startTest(t);
+  const count = () => t.page.locator(P + " .lcount").innerText();
+  assert.strictEqual(await count(), "1/24");
+  await t.page.keyboard.press("Enter");
+  assert.strictEqual(await count(), "1/24", "Enter with nothing chosen does nothing");
+  await t.page.keyboard.press("3");
+  await t.page.keyboard.press("Enter");
+  await t.page.waitForFunction(() => document.querySelector("#place .lcount").textContent === "2/24");
+  await t.page.keyboard.press("Escape");
+  const dialog = t.page.getByRole("alertdialog");
+  await dialog.waitFor();
+  await dialog.getByRole("button", { name: "Keep going" }).click();
+  assert.strictEqual(await count(), "2/24", "still in the test");
+  await t.page.keyboard.press("Escape");
+  await t.page.getByRole("alertdialog").getByRole("button", { name: "Leave" }).click();
+  await t.page.waitForSelector("#today:not([hidden]) .hero h1");
+  assert.strictEqual(await saved(t.page), null, "nothing was saved");
+});
+
+scenario("place", "the path shows the learner's start unit on screen, and a new learner still starts at the top", async (t) => {
+  await enterApp(t);
+  await t.page.locator("#tab-path").click();
+  await t.page.waitForSelector("#path:not([hidden]) .unit.open");
+  assert.strictEqual(await t.page.evaluate(() => Math.round(window.scrollY)), 0, "a new learner sees the top of the path");
+  await t.page.locator("#tab-today").click();
+  await t.page.waitForSelector("#today:not([hidden]) .hero h1");
+  await openPlacement(t);
+  await t.page.locator(P).getByRole("button", { name: "Start the test" }).click();
+  await answerTest(t, (q) => (q.tier <= 3 ? "right" : "wrong"));
+  await t.page.locator(P).getByRole("button", { name: "See your path" }).click();
+  await t.page.waitForSelector("#path:not([hidden]) .unit.open .unit-chip");
+  await t.page.waitForFunction(() => {
+    const r = document.querySelector("#path .unit.open .unit-head").getBoundingClientRect();
+    return r.top >= 0 && r.bottom <= window.innerHeight;
+  }, null, { timeout: 4000 });
+  assert.match(await t.page.locator("#path .unit.open .unit-chip").innerText(), /Your start/);
+});
+
 // ---------------------------------------------------------------- group: a11y (what a screen reader, a keyboard and a dark screen meet)
 // A full axe-core audit is run by hand (it is not a dependency of the site); these scenarios hold the findings it made.
 
@@ -571,6 +831,28 @@ scenario("a11y", "the progress bar in a lesson and in a review has a name and a 
   assert.ok((await rbar.getAttribute("aria-valuemax")) && (await rbar.getAttribute("aria-valuenow")) !== null);
 });
 
+scenario("a11y", "the placement test has one level-one heading on each step, a name for each question and a label on every answer", async (t) => {
+  await enterApp(t);
+  await t.page.locator("#today .place-card").getByRole("button", { name: "Take the placement test" }).click();
+  await t.page.waitForSelector("#place h1");
+  await oneH1(t, "the placement intro");
+  assert.deepStrictEqual(await nameProblems(t.page), []);
+  await t.page.locator("#place").getByRole("button", { name: "Start the test" }).click();
+  await t.page.waitForSelector("#place fieldset.pq");
+  await oneH1(t, "a placement question");
+  const bar = t.page.locator('#place [role="progressbar"]');
+  assert.strictEqual(await bar.count(), 1);
+  assert.match(await bar.getAttribute("aria-label"), /progress/i);
+  assert.ok((await bar.getAttribute("aria-valuemax")) && (await bar.getAttribute("aria-valuenow")) !== null);
+  assert.ok((await t.page.locator("#place fieldset.pq legend").innerText()).trim().length > 5, "the question names its group");
+  const unlabelled = await t.page.evaluate(() => [...document.querySelectorAll("#place input[type=radio]")].filter((r) => !(r.labels && r.labels.length === 1 && r.labels[0].innerText.trim())).length);
+  assert.strictEqual(unlabelled, 0, "every answer has a label");
+  assert.deepStrictEqual(await nameProblems(t.page), []);
+  await answerTest(t, () => "idk");
+  await oneH1(t, "the placement result");
+  assert.deepStrictEqual(await nameProblems(t.page), []);
+});
+
 scenario("a11y", "on a phone every button has a name, and a label never drops the words written on the button", async (t) => {
   await enterApp(t);
   const all = [];
@@ -611,6 +893,15 @@ scenario("a11y", "in dark mode small text stays readable (4.5:1) on the tinted b
   await t.page.waitForSelector("#speak .model-box");
   const box = await worstContrast(t.page, "#speak .model-box");
   assert.ok(box.ratio >= box.need, "the model answer box: " + box.ratio.toFixed(2) + ":1 for '" + box.text + "'");
+  await t.page.locator("#tab-today").click();
+  await t.page.waitForSelector("#today .place-card");
+  const offer = await worstContrast(t.page, "#today .place-card");
+  assert.ok(offer.ratio >= offer.need, "the placement offer: " + offer.ratio.toFixed(2) + ":1 for '" + offer.text + "'");
+  await t.page.locator("#today .place-card").getByRole("button", { name: "Take the placement test" }).click();
+  await t.page.locator("#place").getByRole("button", { name: "Start the test" }).click();
+  await answerTest(t, () => "idk");
+  const res = await worstContrast(t.page, "#place");
+  assert.ok(res.ratio >= res.need, "the placement result: " + res.ratio.toFixed(2) + ":1 for '" + res.text + "'");
 }, { desktop: true });
 
 // ---------------------------------------------------------------- runner
