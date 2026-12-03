@@ -1,0 +1,23 @@
+{
+  "built": [
+    {
+      "id": "voa-bridge",
+      "duration_s": 46.86,
+      "sentences": 5,
+      "bytes": 281612
+    },
+    {
+      "id": "nasa-home",
+      "duration_s": 53.8,
+      "sentences": 6,
+      "bytes": 323317
+    },
+    {
+      "id": "mit-thinking",
+      "duration_s": 56.92,
+      "sentences": 6,
+      "bytes": 343131
+    }
+  ],
+  "errors": []
+}

@@ -1,0 +1,36 @@
+{
+ "id": "mit-thinking",
+ "duration_s": 56.92,
+ "sentences": [
+  {
+   "t0": 0.3,
+   "t1": 6.64,
+   "text": "I'll explain why we have these covenants at the end. So what is it?"
+  },
+  {
+   "t0": 7.76,
+   "t1": 11.12,
+   "text": "Well, it must have something to do with thinking."
+  },
+  {
+   "t0": 12.44,
+   "t1": 23.08,
+   "text": "So let's start up here a definition of artificial intelligence by saying that it's about thinking, whatever that is."
+  },
+  {
+   "t0": 24.08,
+   "t1": 27.84,
+   "text": "But my definition of artificial intelligence has to be rather broad."
+  },
+  {
+   "t0": 28.4,
+   "t1": 39.4,
+   "text": "So we're going to say it's not only about thinking. It's also about perception. And it's about action."
+  },
+  {
+   "t0": 42.6,
+   "t1": 56.52,
+   "text": "And if this were a philosophy class, then I'd stop right there and just say, in this subject, we're going to talk about problems involving thinking, perception, and action. But this is not a philosophy class."
+  }
+ ]
+}

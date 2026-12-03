@@ -1,0 +1,31 @@
+{
+ "id": "voa-bridge",
+ "duration_s": 46.86,
+ "sentences": [
+  {
+   "t0": 0.3,
+   "t1": 9.04,
+   "text": "The Brooklyn Bridge is one of New York City's most famous and beloved landmarks."
+  },
+  {
+   "t0": 10.34,
+   "t1": 22.34,
+   "text": "The main span extends about 485 meters across the East River to connect the boroughs of Brooklyn and Manhattan."
+  },
+  {
+   "t0": 23.46,
+   "t1": 30.06,
+   "text": "The Brooklyn Bridge was once the longest suspension bridge in the world."
+  },
+  {
+   "t0": 31.06,
+   "t1": 41.56,
+   "text": "Yet it still serves as a symbol of progress, innovation, and New York City's cultural influence. John A."
+  },
+  {
+   "t0": 41.88,
+   "t1": 46.76,
+   "text": "Robling was the designer and chief engineer of the bridge."
+  }
+ ]
+}

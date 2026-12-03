@@ -1,0 +1,36 @@
+{
+ "id": "nasa-home",
+ "duration_s": 53.8,
+ "sentences": [
+  {
+   "t0": 0.3,
+   "t1": 10.74,
+   "text": "to conceive the idea, plan it, and do all the work to get the elements, but nevertheless, operations of International Space Station were in its complete infancy."
+  },
+  {
+   "t0": 11.16,
+   "t1": 23.4,
+   "text": "And we were a long way from where we are today in terms of even knowing how we were going to operate, because each and every shuttle flight was bringing up a new element to the space station."
+  },
+  {
+   "t0": 23.9,
+   "t1": 28.0,
+   "text": "Each and every flight meant that the configuration of the space station was changing."
+  },
+  {
+   "t0": 28.32,
+   "t1": 35.6,
+   "text": "And so, as new astronauts, here we are learning everything we had to learn about the space shuttle, which was delivering everything."
+  },
+  {
+   "t0": 35.98,
+   "t1": 45.26,
+   "text": "And then we had to learn about each piece of International Space Station all by itself and then what it was going to be like when it joined the existing station as we were building it."
+  },
+  {
+   "t0": 45.68,
+   "t1": 53.4,
+   "text": "And at the time, and you ask anybody who was around during that period of time, it was every, every shuttle flight was a brand new schematic."
+  }
+ ]
+}
