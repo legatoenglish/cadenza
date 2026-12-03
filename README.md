@@ -13,7 +13,7 @@ Address: https://legatoenglish.github.io/cadenza/
 - **Stories**: four public-domain stories to read, hear and look words up in.
 - **Words**: spaced review of the words learned, your own words, export to Anki or CSV.
 - **Speak**: speaking lessons and fourteen scripted conversations. Hear the other person, record your answer, play it back, then read a model answer. Recordings stay in memory and are never saved or sent.
-- **Placement test**: about 24 questions in six levels (reading, grammar, vocabulary, word stress), about 10 minutes. It stops early when the questions get too hard and suggests a starting unit. It is an estimate, and the result stays on the device.
+- **Placement test**: about 24 questions in six levels (reading, grammar, vocabulary, word stress), about 10 minutes. It stops early when the questions get too hard and suggests a starting unit. It is an estimate, and the result stays on the device. The home page links to it, and the address ending in `#placement` opens it directly.
 - **Installable and offline**: a web app manifest and a service worker that caches the whole site; a new version is offered, never forced.
 - **Backup and restore**: progress can be saved to a file and restored from it.
 

@@ -3,6 +3,7 @@
   var root = document.documentElement;
   function setMode(m) { root.className = (root.className.replace(/\bmode-\w+/g, '') + ' mode-' + m).trim(); try { sessionStorage.setItem('cz-mode', m); } catch (e) {} window.scrollTo(0, 0); }
   window.addEventListener('cz-home', function () { setMode('home'); });
+  window.addEventListener('cz-learn', function () { setMode('learn'); });
   var menu = document.getElementById('lx-menu'), burger = document.getElementById('lx-burger');
   function closeMenu() { if (menu) menu.hidden = true; if (burger) burger.setAttribute('aria-expanded', 'false'); }
   if (burger) burger.addEventListener('click', function () { var open = menu.hidden; menu.hidden = !open; burger.setAttribute('aria-expanded', String(open)); });

@@ -707,6 +707,53 @@ scenario("place", "the path shows the learner's start unit on screen, and a new 
   assert.match(await t.page.locator("#path .unit.open .unit-chip").innerText(), /Your start/);
 });
 
+scenario("place", "the home page offers the placement test in three places, each a real link that opens it", async (t) => {
+  await t.page.goto(t.base + ENTRY, { waitUntil: "domcontentloaded" });
+  const links = t.page.locator('#landing a[href="#placement"]');
+  assert.strictEqual(await links.count(), 3, "the hero, the closing section and the footer each link to the test");
+  assert.match(await t.page.locator("#lx-top .lp-place").innerText(), /placement test/i);
+  await t.page.locator('#lx-top a[href="#placement"]').click();
+  await t.page.waitForSelector("html.mode-learn");
+  await t.page.waitForSelector(P + ":not([hidden]) h1");
+  assert.strictEqual((await t.page.locator(P + " h1").innerText()).trim(), "Placement test");
+  assert.strictEqual(await t.page.evaluate(() => location.hash), "", "the address is cleaned, so a reload does not restart the test");
+  await t.page.locator(P).getByRole("button", { name: "Not now" }).click();
+  await t.page.waitForSelector("#today:not([hidden]) .hero h1");
+});
+
+scenario("place", "a link ending in #placement opens the test from a fresh page, from the open app and from the open home page", async (t) => {
+  await t.page.goto(t.base + ENTRY + "#placement", { waitUntil: "domcontentloaded" });
+  await t.page.waitForSelector("html.mode-learn");
+  await t.page.waitForSelector(P + ":not([hidden]) h1");
+  assert.strictEqual(await t.page.evaluate(() => location.hash), "");
+  await t.page.locator(P).getByRole("button", { name: "Not now" }).click();
+  await t.page.waitForSelector("#today:not([hidden]) .hero h1");
+  // pasted into the tab where the app is already open: only the fragment changes, so the page does not reload
+  await t.page.evaluate(() => { location.hash = "#placement"; });
+  await t.page.waitForSelector(P + ":not([hidden]) h1");
+  await t.page.locator(P).getByRole("button", { name: "Not now" }).click();
+  await t.page.waitForSelector("#today:not([hidden]) .hero h1");
+  // pasted into the tab where the home page is showing
+  await t.page.evaluate(() => window.dispatchEvent(new CustomEvent("cz-home")));
+  await t.page.waitForSelector("html.mode-home");
+  await t.page.evaluate(() => { location.hash = "#placement"; });
+  await t.page.waitForSelector("html.mode-learn");
+  await t.page.waitForSelector(P + ":not([hidden]) h1");
+});
+
+scenario("place", "the link never restarts a test that is already under way", async (t) => {
+  await t.page.goto(t.base + ENTRY + "#placement", { waitUntil: "domcontentloaded" });
+  await t.page.waitForSelector(P + ":not([hidden]) h1");
+  await t.page.locator(P).getByRole("button", { name: "Start the test" }).click();
+  await t.page.waitForSelector(P + " fieldset.pq");
+  await t.page.locator(P + " .popt").first().click();
+  await t.page.locator(P).getByRole("button", { name: "Next" }).click();
+  await t.page.waitForFunction((sel) => /^2\b/.test(document.querySelector(sel).textContent.trim()), P + " .lcount");
+  await t.page.evaluate(() => { location.hash = "#placement"; });
+  await t.page.waitForTimeout(300);
+  assert.match((await t.page.locator(P + " .lcount").innerText()).trim(), /^2\b/, "still on question 2");
+});
+
 // ---------------------------------------------------------------- group: a11y (what a screen reader, a keyboard and a dark screen meet)
 // A full axe-core audit is run by hand (it is not a dependency of the site); these scenarios hold the findings it made.
 

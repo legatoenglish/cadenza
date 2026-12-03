@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <script>var m = "home"; try { var z = sessionStorage.getItem("cz-mode"); m = z === "learn" ? "learn" : "home"; if (z === null && (matchMedia("(display-mode: standalone)").matches || navigator.standalone)) m = "learn"; } catch (e) {} document.documentElement.className = "mode-" + m;</script>
+  <script>var m = "home"; try { var z = sessionStorage.getItem("cz-mode"); m = z === "learn" ? "learn" : "home"; if (z === null && (matchMedia("(display-mode: standalone)").matches || navigator.standalone)) m = "learn"; } catch (e) {} if (location.hash === "#placement") m = "learn"; document.documentElement.className = "mode-" + m;</script>
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#F3ECFF" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#150A24" media="(prefers-color-scheme: dark)">
@@ -60,6 +60,7 @@
       <h1 class="lp-h1">Find the beat of <em>American English.</em></h1>
       <p class="lp-lede">A twelve-unit course built around real work: meetings, problems, customers and feedback. Each lesson takes about eight minutes and ends with something you say out loud.</p>
       <div class="lp-cta"><button class="btn primary" type="button" data-go>Start learning</button><button class="btn" type="button" data-scroll="lx-how">See how it works</button></div>
+      <p class="lp-place">Not sure of your level? <a class="btn small" href="#placement">Take the 10-minute placement test</a></p>
       <div class="lx-stats"><div class="lx-stat rv" style="--c:#6D28D9"><b>12</b><span>units</span></div><div class="lx-stat rv" style="--c:#C2410C"><b>96</b><span>lessons</span></div><div class="lx-stat rv" style="--c:#0F766E"><b>435</b><span>words and phrases</span></div><div class="lx-stat rv" style="--c:#BE185D"><b>4</b><span>classic stories</span></div></div>
     </div>
     <aside class="lp-demo" aria-label="Sample: word stress">
@@ -113,7 +114,7 @@
     <div class="lp-rhythm" aria-hidden="true"><i></i><i></i><b></b><i></i><i></i></div>
     <h2 class="rv">Eight minutes is enough to begin.</h2>
     <button class="btn lx-big rv" type="button" data-go>Start learning</button>
-    <p class="lx-note rv">Not sure where to start? Today offers a placement test of about 10 minutes. Or just begin with Unit 1.</p>
+    <p class="lx-note rv">Not sure where to start? <a href="#placement">Take the 10-minute placement test</a>, or just begin with Unit 1.</p>
   </div>
 </section>
 </main>
@@ -121,7 +122,7 @@
 <footer class="lx-foot">
   <div class="lx-wrap lx-foot-grid">
     <div class="lx-foot-brand"><span class="logo-mark" aria-hidden="true"><svg viewBox="0 0 40 40" aria-hidden="true" focusable="false"><path d="M11 8h18a6 6 0 0 1 6 6v10a6 6 0 0 1-6 6H21l-6.5 5.5V30H11a6 6 0 0 1-6-6V14a6 6 0 0 1 6-6z" fill="#FFFBF0"/><circle cx="13" cy="19.5" r="2.3" fill="#A78BFA"/><circle cx="20" cy="19" r="4.3" fill="#6D28D9"/><circle cx="27" cy="19.5" r="2.3" fill="#A78BFA"/><circle cx="33.5" cy="7.5" r="3.3" fill="#14B8A6"/></svg></span><b>Cadenza</b><p>American English from B2 to C1.</p></div>
-    <nav aria-label="Learn"><h3>Learn</h3><button type="button" data-open="today">Today</button><button type="button" data-open="path">Path</button><button type="button" data-open="stories">Stories</button><button type="button" data-open="words">Words</button><button type="button" data-open="speak">Speak</button></nav>
+    <nav aria-label="Learn"><h3>Learn</h3><button type="button" data-open="today">Today</button><button type="button" data-open="path">Path</button><button type="button" data-open="stories">Stories</button><button type="button" data-open="words">Words</button><button type="button" data-open="speak">Speak</button><a href="#placement">Placement test</a></nav>
     <nav aria-label="Stories"><h3>Stories</h3><button type="button" data-open="story:gift">The Gift of the Magi</button><button type="button" data-open="story:hour">The Story of an Hour</button><button type="button" data-open="story:heart">The Tell-Tale Heart</button><button type="button" data-open="story:tiger">The Lady, or the Tiger?</button></nav>
     <nav aria-label="Cadenza"><h3>Cadenza</h3><button type="button" data-scroll="lx-how">How it works</button><button type="button" data-scroll="lx-units">The twelve units</button><a href="privacy.html">Privacy</a><a href="credits.html">Credits</a><button type="button" data-top>Back to top</button></nav>
   </div>

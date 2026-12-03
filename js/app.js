@@ -1746,6 +1746,7 @@ doc.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeWord
 window.addEventListener('cz-open', function (e) {
   var t = String(e.detail || '');
   if (t.indexOf('story:') === 0) { if (storyById(t.slice(6))) openStory(t.slice(6)); return; }
+  if (t === 'place') { startPlacement(); return; }
   if (['today', 'path', 'stories', 'words', 'speak'].indexOf(t) >= 0) navigate(t);
 });
 window.addEventListener('scroll', function () {
@@ -1853,11 +1854,20 @@ doc.addEventListener('keydown', function (e) {
   if (/^[1-5]$/.test(e.key) && TABS[+e.key - 1] && TABS.some(function (x) { return x[0] === cur; })) { e.preventDefault(); navigate(TABS[+e.key - 1][0]); }
 }, true);
 
+/* the address ending in #placement opens the test: on a fresh page, and when only the fragment changes in an open tab */
+function openFromAddress() {
+  if (location.hash !== '#placement') return;
+  try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+  if (window._currentScreen === 'place') return;
+  window.dispatchEvent(new CustomEvent('cz-learn'));
+  startPlacement();
+}
+window.addEventListener('hashchange', openFromAddress);
 function boot() {
   applyTheme(loadTheme());
   buildShell();
   navigate('today');
-  loadState().then(function () { loadVoices(); resetCards(); navigate(window._currentScreen === 'speak' ? 'speak' : 'today'); }).catch(function () { navigate('today'); });
+  loadState().then(function () { loadVoices(); resetCards(); navigate(window._currentScreen === 'speak' ? 'speak' : 'today'); openFromAddress(); }).catch(function () { navigate('today'); openFromAddress(); });
 }
 if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', boot); else boot();
 
