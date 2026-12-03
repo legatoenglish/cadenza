@@ -133,3 +133,10 @@ test('a backup is due when there is progress and none in the last week', () => {
 test('backup file names carry the date', () => {
   assert.equal(Core.backupName(NOW), 'cadenza-progress-' + Core.dayKey(NOW) + '.json');
 });
+
+test('shadowed clips are kept in a backup and damaged entries are dropped', () => {
+  const r = Core.parseBackup(JSON.stringify({ app: 'cadenza', format: 1, state: { shadow: { 'voa-bridge': NOW, bad: 'yes', nul: null } } }));
+  assert.equal(r.ok, true);
+  assert.deepEqual(Object.keys(r.state.shadow), ['voa-bridge']);
+  assert.deepEqual(Core.normalizeState({}).shadow, {});
+});

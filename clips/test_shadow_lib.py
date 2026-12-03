@@ -84,3 +84,13 @@ def test_merge_short_joins_a_very_short_sentence_to_its_neighbor():
     out = merge_short(s, min_s=1.5)
     assert [x["text"] for x in out] == ["A long first sentence. Yes.", "Another long sentence here."]
     assert out[0]["t1"] == 4.8
+
+
+def test_a_single_capital_initial_does_not_end_a_sentence():
+    ws = [w("John", 0, .3), w("A.", .3, .5), w("Roebling", .5, 1.0), w("designed", 1.0, 1.4), w("it.", 1.4, 1.7)]
+    assert [s["text"] for s in words_to_sentences(ws)] == ["John A. Roebling designed it."]
+
+
+def test_a_lone_capital_letter_with_a_period_is_always_treated_as_an_initial():
+    ws = [w("Plan", 0, .3), w("B.", .3, .6), w("Next", 1, 1.3), w("one.", 1.3, 1.6)]
+    assert len(words_to_sentences(ws)) == 1  # a lone initial is treated as an initial, which is the safer miss

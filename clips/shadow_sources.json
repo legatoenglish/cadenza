@@ -9,7 +9,13 @@
     "credit": "Voice of America, VOA Learning English, 14 March 2025. Shortened and loudness-adjusted.",
     "checked": "2026-12-02",
     "third_party": false,
-    "search_from_s": 0
+    "search_from_s": 0,
+    "fixes": [
+      [
+        "Robling",
+        "Roebling"
+      ]
+    ]
   },
   {
     "id": "nasa-home",
@@ -21,7 +27,7 @@
     "credit": "NASA Johnson Space Center, Houston We Have a Podcast, episode 407. Shortened and loudness-adjusted. NASA does not endorse Cadenza.",
     "checked": "2026-12-02",
     "third_party": false,
-    "search_from_s": 300
+    "search_from_s": 310.5
   },
   {
     "id": "mit-thinking",
@@ -33,6 +39,6 @@
     "credit": "MIT OpenCourseWare, 6.034 Artificial Intelligence, Fall 2010, Prof. Patrick Winston, CC BY-NC-SA 4.0. Shortened and loudness-adjusted.",
     "checked": "2026-12-02",
     "third_party": false,
-    "search_from_s": 120
+    "search_from_s": 132
   }
 ]

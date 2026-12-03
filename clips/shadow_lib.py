@@ -2,12 +2,13 @@
 import re
 
 _ABBREV = {"mr.", "mrs.", "ms.", "dr.", "prof.", "st.", "vs.", "etc.", "u.s.", "e.g.", "i.e.", "no."}
+_INITIAL = re.compile(r"^[A-Z]\.$")
 _END = re.compile(r"[.?!][\"')\]]*$")
 
 
 def _ends_sentence(token: str) -> bool:
     t = token.strip()
-    if not _END.search(t) or t.lower() in _ABBREV:
+    if not _END.search(t) or t.lower() in _ABBREV or _INITIAL.match(t):
         return False
     return True
 

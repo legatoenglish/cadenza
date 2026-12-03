@@ -357,6 +357,7 @@ export const Core = (function () {
       tried: isObj(r.tried) ? r.tried : {},
       lessons: isObj(r.lessons) ? r.lessons : {},
       stories: isObj(r.stories) ? r.stories : {},
+      shadow: isObj(r.shadow) ? r.shadow : {},
       known: isObj(r.known) ? r.known : {},
       fixes: Array.isArray(r.fixes) ? r.fixes : [],
       settings: {
@@ -417,6 +418,7 @@ export const Core = (function () {
       return DAY_KEY.test(k) && isObj(d) ? { ls: num(d.ls, 0, 1e5, 0), rv: num(d.rv, 0, 1e5, 0), nw: num(d.nw, 0, 1e5, 0), sp: num(d.sp, 0, 1e5, 0) } : undefined;
     });
     st.stories = entries(st.stories, function (t) { var n = num(t, 1, TS_MAX, 0); return n ? n : undefined; });
+    st.shadow = entries(st.shadow, function (t) { var n = num(t, 1, TS_MAX, 0); return n ? n : undefined; });
     st.known = entries(st.known, function (v) { return v === 1 ? 1 : undefined; });
     st.tried = entries(st.tried, function (v) { var n = num(v, 0, TS_MAX, -1); return n >= 0 ? n : undefined; });
     st.custom = st.custom.filter(function (c) { return isObj(c) && typeof c.id === 'string' && c.id && c.id.length <= 64 && typeof c.w === 'string' && c.w; }).slice(0, 5000).map(function (c) {

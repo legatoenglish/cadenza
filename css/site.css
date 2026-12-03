@@ -802,3 +802,20 @@ html #place .pq:focus, html #place .pq:focus-visible { outline: none; }
 .pr-h { margin: 18px 0 0; font-size: 1.05rem; }
 .place-start .row { margin: 12px 0 0; }
 .unit { scroll-margin-top: 72px; }
+
+/* shadow: real speakers */
+.shd-steps { display: flex; gap: 6px; list-style: none; padding: 0; margin: 8px 0 16px; font-size: .85rem; }
+.shd-steps li { flex: 1; text-align: center; padding: 6px 4px; border-radius: var(--r-s); background: var(--soft); color: var(--mute); }
+.shd-steps li.on { background: var(--ink); color: var(--paper); font-weight: 700; }
+.shd-steps li.past { background: var(--soft); color: var(--ink); }
+.shd-player audio { width: 100%; }
+.shd-sent { font-size: 1.25rem; line-height: 1.5; }
+.shd-play.live { background: var(--ink); }
+.shd-turn { min-height: 1.4em; margin: 6px 0; font-weight: 700; }
+.shd-seg { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+.shd-seg .btn[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+.shd-tr { list-style: none; padding: 0; margin: 0 0 16px; display: flex; flex-direction: column; gap: 4px; }
+.shd-line { width: 100%; text-align: left; min-height: 44px; padding: 8px 12px; border: 1.5px solid var(--line); border-radius: var(--r-s); background: var(--card); color: var(--ink); font: inherit; line-height: 1.45; cursor: pointer; }
+.shd-phrases li { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; }
+.shd-credit { margin-top: 24px; padding-top: 12px; border-top: 1px solid var(--line); }
+.shd-credit a { color: inherit; }

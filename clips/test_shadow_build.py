@@ -68,3 +68,10 @@ def test_main_reports_errors_and_still_builds_the_rest(tmp_path):
     report = json.loads((out / "report.json").read_text())
     assert [b["id"] for b in report["built"]] == ["voa-bridge"]
     assert report["errors"][0]["id"] == "bad"
+
+
+def test_hand_fixes_for_misheard_words_are_applied_to_every_sentence(tmp_path):
+    entry = {**ENTRY, "fixes": [["w3", "THREE"]]}
+    build_shadow(entry, tmp_path, fetch=fake_fetch, words=fake_words, cut=fake_cut)
+    text = json.loads((tmp_path / "voa-bridge.timing.json").read_text())["sentences"][0]["text"]
+    assert "THREE" in text and "w3" not in text

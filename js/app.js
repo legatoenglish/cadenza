@@ -4,6 +4,7 @@ import { COURSE } from './course.js';
 import { STORIES } from './stories.js';
 import { EXTRA_SCENES, SCRIPTS } from './scenes.js';
 import { Placement } from './placement.js';
+import { Shadow } from './shadow.js';
 
 
 
@@ -96,6 +97,8 @@ var ICONS = {
   check: 'M5 12.5l4.5 4.5L19 7.5',
   close: 'M6 6l12 12M18 6 6 18',
   stop: 'M7 7h10v10H7z',
+  play: 'M8 5v14l11-7z',
+  loop: 'M17 2l4 4-4 4M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4M21 13v2a3 3 0 0 1-3 3H3',
   mic: 'M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zM6 11a6 6 0 0 0 12 0M12 17v4',
   speak: 'M5 5h14a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1h-7l-4 4v-4H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z',
   stories: 'M7 3h10a1 1 0 0 1 1 1v17l-6-3.5L6 21V4a1 1 0 0 1 1-1z'
@@ -1040,6 +1043,7 @@ function renderSpeak() {
   if (!el) return;
   stopRecording();
   clear(el);
+  if (SHD.id) { renderShadow(el); return; }
   var sc = SPK.id ? sceneById(SPK.id) : null;
   if (!sc) { SPK.id = null; speakHome(el); }
   else if (SPK.turn >= SCRIPTS[sc.id].turns.length) speakDone(el, sc);
@@ -1061,6 +1065,8 @@ function speakHome(el) {
     ]));
   });
   el.appendChild(grid);
+
+  shadowHome(el);
 
   el.appendChild(h('h2', { class: 'sub', text: 'Speaking lessons' }));
   var ul = h('ol', { class: 'lessons speak-lessons' });
@@ -1760,6 +1766,7 @@ window.addEventListener('scroll', function () {
 
 function navigate(id) {
   stopRecording();
+  stopShadow(); SHD.id = null;
   if (id === 'speak' && window._currentScreen === 'speak') SPK.id = null;
   window._currentScreen = id;
   TABS.map(function (t) { return t[0]; }).concat(FULL).forEach(function (sid) { var s = $('#' + sid); if (s) s.hidden = sid !== id; });
@@ -1872,4 +1879,252 @@ function boot() {
 if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', boot); else boot();
 
 
+/* -- app.14-shadow.js -- */
+/* ---------- shadow: real speakers, one sentence at a time. Recordings of real people, never a synthetic voice ---------- */
+var SHD = { meta: null, timing: {}, id: null, c: null, t: null, stage: 'listen', i: 0, rate: 1, loop: false, echo: false, hide: false, au: null, raf: 0, wait: 0, playing: false, turn: false, q: 0, right: 0, ui: null };
 
+function loadShadowMeta() {
+  if (SHD.meta) return Promise.resolve(SHD.meta);
+  return fetch('shadow/clips.json').then(function (r) { if (!r.ok) throw new Error('missing'); return r.json(); }).then(function (j) { SHD.meta = j.clips || []; return SHD.meta; });
+}
+function loadShadowTiming(id) {
+  if (SHD.timing[id]) return Promise.resolve(SHD.timing[id]);
+  return fetch('shadow/' + id + '.timing.json').then(function (r) { if (!r.ok) throw new Error('missing'); return r.json(); }).then(function (t) { SHD.timing[id] = t; return t; });
+}
+function shadowDone(id) { return !!(S.st.shadow && S.st.shadow[id]); }
+
+function shadowHome(el) {
+  el.appendChild(h('h2', { class: 'sub', text: 'Shadow a real speaker' }));
+  el.appendChild(h('p', { class: 'muted small', text: 'Real recordings of real people: news, space and science. Listen, study the words, then repeat each sentence with the speaker.' }));
+  var box = h('div', { class: 'scene-grid shd-list' }, [h('p', { class: 'muted small', text: 'Loading the clips' })]);
+  el.appendChild(box);
+  loadShadowMeta().then(function (clips) {
+    clear(box);
+    clips.forEach(function (c) {
+      box.appendChild(h('button', { class: 'scene-card shd-card', type: 'button', onclick: function () { openShadow(c.id); } }, [
+        h('span', { class: 'scene-name', text: c.title }),
+        h('span', { class: 'scene-ai muted small', text: c.tier + ' · ' + c.mins + ' min · ' + c.source + (shadowDone(c.id) ? ' · done' : '') })
+      ]));
+    });
+  }).catch(function () {
+    clear(box);
+    box.appendChild(h('p', { class: 'muted small', text: 'The clips could not load. Connect once and they will be saved for offline use.' }));
+  });
+}
+
+function openShadow(id) {
+  Promise.all([loadShadowMeta(), loadShadowTiming(id)]).then(function (r) {
+    var c = r[0].filter(function (x) { return x.id === id; })[0];
+    if (!c) return;
+    stopShadow();
+    SHD.id = id; SHD.c = c; SHD.t = r[1]; SHD.stage = 'listen'; SHD.i = 0; SHD.q = 0; SHD.right = 0; SHD.turn = false;
+    SHD.au = new Audio('shadow/' + id + '.mp3');
+    SHD.au.preload = 'auto';
+    renderSpeak(); window.scrollTo(0, 0);
+  }).catch(function () { toast('This clip could not load. Try again when you are online.'); });
+}
+function leaveShadow() { stopShadow(); SHD.id = null; renderSpeak(); window.scrollTo(0, 0); }
+
+/* playback: one audio element, driven by sentence ranges */
+function shdHalt() {
+  cancelAnimationFrame(SHD.raf); clearTimeout(SHD.wait);
+  SHD.playing = false; SHD.turn = false;
+  if (SHD.au) { try { SHD.au.pause(); } catch (e) { /* ignore */ } }
+}
+function stopShadow() {
+  shdHalt();
+  if (SHD.au) { try { SHD.au.removeAttribute('src'); SHD.au.load(); } catch (e) { /* ignore */ } SHD.au = null; }
+  SHD.ui = null;
+}
+function shdPlayRange(from, to, onend) {
+  var au = SHD.au;
+  if (!au) return;
+  shdHalt();
+  var started = false;
+  function go() {
+    if (started) return;
+    started = true;
+    au.playbackRate = SHD.rate;
+    SHD.playing = true;
+    var p = au.play();
+    if (p && p.catch) p.catch(function () { SHD.playing = false; shdPaint(); });
+    (function tick() {
+      if (!SHD.playing) return;
+      if (au.currentTime >= to || au.ended) { au.pause(); SHD.playing = false; if (onend) onend(); else shdPaint(); return; }
+      SHD.raf = requestAnimationFrame(tick);
+    })();
+    shdPaint();
+  }
+  if (Math.abs(au.currentTime - from) > 0.03) {
+    var seeked = function () { au.removeEventListener('seeked', seeked); go(); };
+    au.addEventListener('seeked', seeked);
+    au.currentTime = from;
+    SHD.wait = setTimeout(go, 700);
+  } else go();
+}
+function shdSay() {
+  var s = SHD.t.sentences[SHD.i], r = Shadow.range(s, SHD.t.duration_s);
+  shdPlayRange(r.from, r.to, function () {
+    if (SHD.echo) {
+      SHD.turn = true; shdPaint();
+      SHD.wait = setTimeout(function () { SHD.turn = false; if (SHD.loop) shdSay(); else shdPaint(); }, Shadow.echoGapMs(s, SHD.rate));
+    } else if (SHD.loop) { SHD.wait = setTimeout(shdSay, 400); }
+    else shdPaint();
+  });
+}
+function shdOnce(k) {
+  SHD.i = k; SHD.ui = null;
+  var r = Shadow.range(SHD.t.sentences[k], SHD.t.duration_s);
+  shdPlayRange(r.from, r.to, null);
+}
+function shdPlayOn() {
+  var s = SHD.t.sentences[SHD.i], r = Shadow.range(s, SHD.t.duration_s);
+  shdPlayRange(r.from, SHD.t.duration_s, null);
+}
+function shdPaint() {
+  var u = SHD.ui;
+  if (!u) return;
+  if (u.play) { u.play.textContent = SHD.playing ? 'Stop' : 'Play sentence'; u.play.classList.toggle('live', SHD.playing); }
+  if (u.turn) u.turn.textContent = SHD.turn ? 'Your turn. Say it now.' : (SHD.playing ? 'Listening' : '');
+}
+
+function renderShadow(el) {
+  var c = SHD.c;
+  SHD.ui = null;
+  el.appendChild(h('div', { class: 'scene-head' }, [
+    h('button', { class: 'btn soft small', type: 'button', text: 'All clips', onclick: leaveShadow }),
+    h('h1', { text: c.title }),
+    h('p', { class: 'setup muted', text: c.tier + ' · about ' + c.mins + ' min · a real recording' })
+  ]));
+  var steps = ['listen', 'study', 'shadow', 'test'], names = ['Listen', 'Study', 'Shadow', 'Test'];
+  el.appendChild(h('ol', { class: 'shd-steps', 'aria-label': 'Steps' }, steps.map(function (k, n) {
+    return h('li', { class: k === SHD.stage ? 'on' : (steps.indexOf(SHD.stage) > n ? 'past' : ''), 'aria-current': k === SHD.stage ? 'step' : null, text: (n + 1) + ' ' + names[n] });
+  })));
+  if (SHD.stage === 'listen') shdListen(el);
+  else if (SHD.stage === 'study') shdStudy(el);
+  else if (SHD.stage === 'shadow') shdShadow(el);
+  else if (SHD.stage === 'test') shdTest(el);
+  else shdFinish(el);
+  el.appendChild(h('div', { class: 'shd-credit small muted' }, [
+    h('p', { text: c.credit }),
+    h('p', {}, [
+      h('a', { href: c.source_page, target: '_blank', rel: 'noopener', text: 'Original source' }), doc.createTextNode(' · '),
+      h('a', { href: c.licence_page, target: '_blank', rel: 'noopener', text: c.licence })
+    ])
+  ]));
+}
+function shdGo(stage) { shdHalt(); SHD.stage = stage; renderSpeak(); window.scrollTo(0, 0); }
+
+function shdListen(el) {
+  el.appendChild(h('p', { class: 'ask' }, [h('strong', { text: 'Listen once without reading. ' }), 'What is it about? You do not need to understand every word.']));
+  var au = doc.createElement('audio');
+  au.controls = true; au.preload = 'auto'; au.src = 'shadow/' + SHD.id + '.mp3'; au.setAttribute('aria-label', 'The clip');
+  el.appendChild(h('div', { class: 'shd-player' }, [au]));
+  var after = h('div', { class: 'after stack' });
+  after.appendChild(h('button', { class: 'btn soft block', type: 'button', text: 'Show the gist', onclick: function () {
+    clear(after);
+    after.appendChild(h('p', { class: 'they-box shd-gist', text: SHD.c.gist }));
+    after.appendChild(h('div', { class: 'ex-foot' }, [h('button', { class: 'btn primary block', type: 'button', text: 'Next: study the words', onclick: function () { au.pause(); shdGo('study'); } })]));
+  } }));
+  el.appendChild(after);
+}
+
+function shdStudy(el) {
+  var c = SHD.c, s = SHD.t.sentences;
+  el.appendChild(h('h2', { class: 'sub', text: 'Key phrases' }));
+  var ul = h('ul', { class: 'useful shd-phrases' });
+  c.phrases.forEach(function (p) {
+    var idx = 0;
+    s.forEach(function (x, k) { if (!idx && x.text.toLowerCase().indexOf(p.say.toLowerCase()) >= 0) idx = k; });
+    ul.appendChild(h('li', {}, [
+      h('strong', { text: p.say }), doc.createTextNode(' ' + p.note + ' '),
+      h('button', { class: 'btn soft small', type: 'button', text: 'Hear it', onclick: function () { shdOnce(idx); } })
+    ]));
+  });
+  el.appendChild(ul);
+  if (c.listenFor && c.listenFor.length) {
+    el.appendChild(h('h2', { class: 'sub', text: 'Listen for' }));
+    el.appendChild(h('ul', { class: 'useful' }, c.listenFor.map(function (t) { return h('li', { text: t }); })));
+  }
+  el.appendChild(h('h2', { class: 'sub', text: 'Transcript' }));
+  el.appendChild(h('p', { class: 'muted small', text: 'Tap a sentence to hear it. This text was made by a computer from the recording and checked by hand.' }));
+  var tr = h('ol', { class: 'shd-tr' });
+  s.forEach(function (x, k) {
+    tr.appendChild(h('li', {}, [h('button', { class: 'shd-line', type: 'button', text: x.text, onclick: function () { shdOnce(k); } })]));
+  });
+  el.appendChild(tr);
+  el.appendChild(h('div', { class: 'ex-foot' }, [h('button', { class: 'btn primary block', type: 'button', text: 'Next: shadow it', onclick: function () { SHD.i = 0; shdGo('shadow'); } })]));
+}
+
+function shdShadow(el) {
+  var s = SHD.t.sentences, n = s.length, x = s[SHD.i], last = SHD.i === n - 1;
+  el.appendChild(h('p', { class: 'turn-no kicker', text: 'Sentence ' + (SHD.i + 1) + ' of ' + n }));
+  var line = h('p', { class: 'they shd-sent', text: SHD.hide ? 'Text hidden. Listen, then say it.' : x.text });
+  el.appendChild(h('div', { class: 'they-box' }, [line]));
+
+  var play = h('button', { class: 'btn primary block shd-play', type: 'button', onclick: function () { if (SHD.playing || SHD.turn) { shdHalt(); shdPaint(); } else shdSay(); } });
+  var turn = h('p', { class: 'shd-turn small', role: 'status' });
+  SHD.ui = { play: play, turn: turn };
+  el.appendChild(play);
+  el.appendChild(turn);
+
+  function toggle(label, on, fn) {
+    var b = h('button', { class: 'btn soft small shd-tog', type: 'button', 'aria-pressed': on ? 'true' : 'false', text: label });
+    b.addEventListener('click', function () { fn(); b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') === 'true' ? 'false' : 'true'); });
+    return b;
+  }
+  var speeds = h('div', { class: 'shd-seg', role: 'group', 'aria-label': 'Speed' });
+  Shadow.RATES.forEach(function (r) {
+    var b = h('button', { class: 'btn soft small', type: 'button', 'aria-pressed': SHD.rate === r ? 'true' : 'false', text: r + 'x' });
+    b.addEventListener('click', function () {
+      SHD.rate = r;
+      [].forEach.call(speeds.children, function (c, k) { c.setAttribute('aria-pressed', Shadow.RATES[k] === r ? 'true' : 'false'); });
+      if (SHD.au) SHD.au.playbackRate = r;
+    });
+    speeds.appendChild(b);
+  });
+  el.appendChild(speeds);
+  el.appendChild(h('div', { class: 'shd-seg' }, [
+    toggle('Loop', SHD.loop, function () { SHD.loop = !SHD.loop; }),
+    toggle('Echo: I repeat after it', SHD.echo, function () { SHD.echo = !SHD.echo; }),
+    toggle('Hide the text', SHD.hide, function () { SHD.hide = !SHD.hide; line.textContent = SHD.hide ? 'Text hidden. Listen, then say it.' : x.text; })
+  ]));
+  el.appendChild(h('button', { class: 'btn soft small', type: 'button', text: 'Speak along from here to the end', onclick: shdPlayOn }));
+  el.appendChild(recorderBox('Record this sentence'));
+  el.appendChild(h('p', { class: 'small muted', text: 'Listen, record yourself, then play your recording and the speaker again. Notice where the stress and the pauses fall.' }));
+
+  var nav = h('div', { class: 'ex-foot stack' });
+  if (SHD.i > 0) nav.appendChild(h('button', { class: 'btn soft block', type: 'button', text: 'Previous sentence', onclick: function () { SHD.i--; shdHalt(); renderSpeak(); } }));
+  nav.appendChild(h('button', { class: 'btn primary block', type: 'button', text: last ? 'Finish shadowing: take the test' : 'Next sentence', onclick: function () {
+    if (last) { SHD.q = 0; SHD.right = 0; shdGo('test'); } else { SHD.i++; shdHalt(); renderSpeak(); window.scrollTo(0, 0); }
+  } }));
+  el.appendChild(nav);
+}
+
+function shdTest(el) {
+  var qs = SHD.c.questions, q = qs[SHD.q];
+  el.appendChild(h('p', { class: 'turn-no kicker', text: 'Question ' + (SHD.q + 1) + ' of ' + qs.length }));
+  el.appendChild(runExercise({ t: 'mc', q: q.q, o: q.o, a: q.a, why: q.why }, function (ok) {
+    if (ok) SHD.right++;
+    SHD.q++;
+    if (SHD.q >= qs.length) {
+      if (!S.st.shadow) S.st.shadow = {};
+      S.st.shadow[SHD.id] = Date.now(); bumpDay('sp', 1); bump();
+      SHD.stage = 'done'; renderSpeak(); window.scrollTo(0, 0);
+    } else renderSpeak();
+  }));
+}
+
+function shdFinish(el) {
+  var n = SHD.c.questions.length;
+  el.appendChild(h('div', { class: 'done' }, [
+    h('div', { class: 'done-mark' }, [icon('check', 34)]),
+    h('h1', { text: 'Clip complete' }),
+    h('p', { class: 'muted', text: 'You answered ' + SHD.right + ' of ' + n + ' correctly. Come back in a few days and shadow it again, a little faster.' })
+  ]));
+  el.appendChild(h('div', { class: 'ex-foot stack' }, [
+    h('button', { class: 'btn primary block', type: 'button', text: 'Shadow it again', onclick: function () { SHD.i = 0; shdGo('shadow'); } }),
+    h('button', { class: 'btn soft block', type: 'button', text: 'All clips', onclick: leaveShadow })
+  ]));
+  setTimeout(function () { burst($('.done-mark')); }, 250);
+}

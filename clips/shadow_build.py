@@ -46,6 +46,9 @@ def build_shadow(entry: dict, out_dir: Path, fetch: Callable = download, words: 
         win = pick_window(sentences, entry["search_from_s"])
         if win is None:
             raise RuntimeError("no sentence-bounded window of 45 to 120 seconds")
+        for wrong, right in entry.get("fixes", []):
+            for s in win:
+                s["text"] = s["text"].replace(wrong, right)
         start = max(0.0, win[0]["t0"] - LEAD_S)
         end = win[-1]["t1"] + TAIL_S
         cut(cut_args(str(src), str(out_dir / f"{entry['id']}.mp3"), start, end))
