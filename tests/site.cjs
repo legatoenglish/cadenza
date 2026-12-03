@@ -202,7 +202,7 @@ scenario("speak", "Speak lists the speaking lessons and the conversations to pra
   await openSpeak(t);
   assert.match(await t.page.locator("#speak h1").innerText(), /Say it out loud/);
   assert.strictEqual(await t.page.locator("#speak .speak-lessons .lesson").count(), 12);
-  assert.strictEqual(await t.page.locator("#speak button.scene-card").count(), 14);
+  assert.strictEqual(await t.page.locator("#speak .scene-grid:not(.shd-list) button.scene-card").count(), 14);
   const text = await t.page.locator("#speak").innerText();
   assert.doesNotMatch(text, /Claude|Anthropic|AI practice|not available here/i);
 });
@@ -788,6 +788,116 @@ scenario("c1", "the checkpoint of a C1 unit draws on the unit's own grammar", as
   assert.strictEqual(total, 8, "eight questions, all from the unit's grammar");
   await finishLesson(t.page);
   assert.deepStrictEqual(Object.keys((await saved(t.page)).lessons), ["u14-check"]);
+});
+
+// ---------------------------------------------------------------- group: shadow (real speakers)
+
+// the real audio is not played in the test browser: play() is recorded, so the test sees which range and speed was asked for
+async function recordPlays(t) {
+  await t.page.addInitScript(() => {
+    window.__plays = [];
+    HTMLMediaElement.prototype.play = function () { window.__plays.push({ t: Math.round(this.currentTime * 100) / 100, r: this.playbackRate, src: this.src.split("/").pop() }); return Promise.resolve(); };
+    HTMLMediaElement.prototype.pause = function () {};
+    // the test browser has no MP3 decoder, so seeking is faked: remember the time that was asked for
+    Object.defineProperty(HTMLMediaElement.prototype, "currentTime", {
+      get() { return this._t || 0; },
+      set(v) { this._t = v; setTimeout(() => this.dispatchEvent(new Event("seeked")), 0); },
+    });
+  });
+}
+const plays = (t) => t.page.evaluate(() => window.__plays);
+
+scenario("shadow", "Speak offers real speakers, and a clip shows its credit and licence before anything else", async (t) => {
+  await recordPlays(t);
+  await openSpeak(t);
+  await t.page.waitForSelector("#speak .shd-card");
+  assert.strictEqual(await t.page.locator("#speak .shd-card").count(), 3);
+  await t.page.locator("#speak .shd-card", { hasText: "Brooklyn Bridge" }).click();
+  await t.page.waitForSelector("#speak .shd-credit");
+  const credit = await t.page.locator("#speak .shd-credit").innerText();
+  assert.match(credit, /Voice of America/);
+  assert.match(credit, /Original source/);
+  const href = await t.page.locator("#speak .shd-credit a").first().getAttribute("href");
+  assert.match(href, /^https:\/\/learningenglish\.voanews\.com\//);
+  assert.strictEqual(await t.page.locator("#speak .shd-player audio").count(), 1);
+  assert.match(await t.page.locator("#speak .shd-steps .on").innerText(), /Listen/);
+});
+
+scenario("shadow", "a clip: gist, study, shadow a sentence at a chosen speed, record, test, and the day is counted", async (t) => {
+  await recordPlays(t);
+  await openSpeak(t);
+  await t.page.waitForSelector("#speak .shd-card");
+  await t.page.locator("#speak .shd-card", { hasText: "Brooklyn Bridge" }).click();
+  await t.page.waitForSelector("#speak .shd-player");
+  assert.strictEqual(await t.page.locator("#speak .shd-gist").count(), 0, "the gist stays hidden until asked for");
+  await t.page.getByRole("button", { name: /Show the gist/ }).click();
+  assert.match(await t.page.locator("#speak .shd-gist").innerText(), /Roebling/);
+  await t.page.getByRole("button", { name: /Next: study/ }).click();
+  assert(await t.page.locator("#speak .shd-phrases li").count() >= 4, "key phrases");
+  assert.strictEqual(await t.page.locator("#speak .shd-line").count(), 5, "every sentence is on the screen");
+  await t.page.locator("#speak .shd-line").nth(1).click();
+  await t.page.waitForTimeout(900);
+  let p = await plays(t);
+  assert(p.length >= 1 && p[p.length - 1].src === "voa-bridge.mp3", "the clip's own audio was played");
+  assert(Math.abs(p[p.length - 1].t - 10.21) < 0.15, "sentence two starts at 10.36 s minus a breath: " + p[p.length - 1].t);
+  await t.page.getByRole("button", { name: /Next: shadow/ }).click();
+  assert.match(await t.page.locator("#speak .turn-no").innerText(), /Sentence 1 of 5/);
+  await t.page.getByRole("button", { name: "0.85x" }).click();
+  assert.strictEqual(await t.page.getByRole("button", { name: "0.85x" }).getAttribute("aria-pressed"), "true");
+  await t.page.getByRole("button", { name: "Play sentence" }).click();
+  await t.page.waitForTimeout(900);
+  p = await plays(t);
+  assert.strictEqual(p[p.length - 1].r, 0.85, "plays at the chosen speed");
+  await t.page.getByRole("button", { name: /Hide the text/ }).click();
+  assert.match(await t.page.locator("#speak .shd-sent").innerText(), /Text hidden/);
+  const size = await recordSomething(t, "#speak");
+  assert(size > 500, "the learner's recording was made: " + size);
+  for (let i = 0; i < 4; i++) { await t.page.getByRole("button", { name: /^Next sentence/ }).click(); }
+  assert.match(await t.page.locator("#speak .turn-no").innerText(), /Sentence 5 of 5/);
+  await t.page.getByRole("button", { name: /Finish shadowing/ }).click();
+  for (let q = 0; q < 5; q++) {
+    await t.page.waitForSelector("#speak .ex-mc .opt");
+    await t.page.locator("#speak .ex-mc .opt").first().click();
+    await t.page.locator("#speak .ex-foot .btn.primary").click();
+  }
+  await t.page.waitForSelector("#speak .done");
+  assert.match(await t.page.locator("#speak .done").innerText(), /Clip complete/);
+  const s = await saved(t.page);
+  assert.deepStrictEqual(Object.keys(s.shadow), ["voa-bridge"]);
+  assert.strictEqual(Object.values(s.days)[0].sp, 1, "counted as speaking practice today");
+  await t.page.getByRole("button", { name: "All clips" }).last().click();
+  await t.page.waitForSelector("#speak .shd-card");
+  assert.match(await t.page.locator("#speak .shd-card", { hasText: "Brooklyn Bridge" }).innerText(), /done/);
+});
+
+scenario("shadow", "echo mode waits for the learner, and leaving the screen stops the audio", async (t) => {
+  await recordPlays(t);
+  await openSpeak(t);
+  await t.page.waitForSelector("#speak .shd-card");
+  await t.page.locator("#speak .shd-card", { hasText: "Brooklyn Bridge" }).click();
+  await t.page.getByRole("button", { name: /Show the gist/ }).click();
+  await t.page.getByRole("button", { name: /Next: study/ }).click();
+  await t.page.getByRole("button", { name: /Next: shadow/ }).click();
+  await t.page.getByRole("button", { name: /Echo/ }).click();
+  await t.page.getByRole("button", { name: "Play sentence" }).click();
+  await t.page.waitForTimeout(400);
+  assert.strictEqual((await plays(t)).length, 1);
+  await t.page.locator("#tab-today").click();
+  await t.page.waitForSelector("#today .hero h1");
+  const n = (await plays(t)).length;
+  await t.page.waitForTimeout(800);
+  assert.strictEqual((await plays(t)).length, n, "nothing starts playing after leaving");
+});
+
+scenario("shadow", "no shadow screen mentions Claude, an AI service or an account", async (t) => {
+  await openSpeak(t);
+  await t.page.waitForSelector("#speak .shd-card");
+  let text = await t.page.locator("#speak").innerText();
+  await t.page.locator("#speak .shd-card").nth(2).click();
+  await t.page.getByRole("button", { name: /Show the gist/ }).click();
+  await t.page.getByRole("button", { name: /Next: study/ }).click();
+  text += await t.page.locator("#speak").innerText();
+  assert.doesNotMatch(text, /Claude|Anthropic|\bAI\b|your account|synced|sign in/i);
 });
 
 // ---------------------------------------------------------------- group: a11y (what a screen reader, a keyboard and a dark screen meet)

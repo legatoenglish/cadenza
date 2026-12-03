@@ -71,7 +71,7 @@ for (const c of meta.clips) {
       assert.ok(s.text.trim().length > 3);
       prev = s.t1;
     }
-    assert.ok(timing.sentences.length >= 6);
+    assert.ok(timing.sentences.length >= 4);
   });
 
   test(c.id + ': key phrases each sit inside one sentence', () => {

@@ -1,1 +1,297 @@
-{"clips":[]}
+{
+ "clips": [
+  {
+   "id": "voa-bridge",
+   "title": "The Brooklyn Bridge: A Symbol of American Achievement",
+   "tier": "Bridge",
+   "level": "B2",
+   "mins": 8,
+   "source": "VOA Learning English",
+   "source_page": "https://learningenglish.voanews.com/a/8010609.html",
+   "licence": "Public domain (VOA content; third-party photos and video excluded)",
+   "licence_page": "https://learningenglish.voanews.com/p/6861.html",
+   "credit": "Voice of America, VOA Learning English, 14 March 2025. Shortened and loudness-adjusted.",
+   "checked": "2026-12-02",
+   "third_party": false,
+   "gist": "The Brooklyn Bridge is a famous New York landmark. It joins Brooklyn and Manhattan, it was once the longest suspension bridge in the world, and it was designed by John A. Roebling.",
+   "listenFor": [
+    "Numbers and names: 485 meters, the East River, Brooklyn and Manhattan. Say them with the speaker."
+   ],
+   "phrases": [
+    {
+     "say": "most famous and beloved",
+     "note": "two strong adjectives joined by and, common in news writing"
+    },
+    {
+     "say": "extends about 485 meters",
+     "note": "a span extends across water; about goes before a number"
+    },
+    {
+     "say": "connect the boroughs",
+     "note": "connect two places; a borough is a part of New York City"
+    },
+    {
+     "say": "suspension bridge",
+     "note": "a bridge held up by cables"
+    },
+    {
+     "say": "serves as a symbol of",
+     "note": "a formal way to say it represents something"
+    },
+    {
+     "say": "chief engineer",
+     "note": "the person in charge of the engineering work"
+    }
+   ],
+   "questions": [
+    {
+     "q": "According to the clip, what is the Brooklyn Bridge?",
+     "o": [
+      "One of New York City's most famous landmarks",
+      "A new bridge that opened this year",
+      "A bridge in another city"
+     ],
+     "a": 0,
+     "why": "The first sentence calls it one of the city's most famous and beloved landmarks."
+    },
+    {
+     "q": "Which two boroughs does the bridge connect?",
+     "o": [
+      "Brooklyn and Manhattan",
+      "Queens and the Bronx",
+      "Manhattan and Staten Island"
+     ],
+     "a": 0,
+     "why": "The second sentence says it connects the boroughs of Brooklyn and Manhattan."
+    },
+    {
+     "q": "What was special about the bridge in the past?",
+     "o": [
+      "It was once the longest suspension bridge in the world",
+      "It was the tallest building in the city",
+      "It was the first bridge in the country"
+     ],
+     "a": 0,
+     "why": "The third sentence says it was once the longest suspension bridge in the world."
+    },
+    {
+     "q": "What does the speaker say the bridge is a symbol of?",
+     "o": [
+      "Progress, innovation, and cultural influence",
+      "Money and trade",
+      "War and defense"
+     ],
+     "a": 0,
+     "why": "It still serves as a symbol of progress, innovation, and New York City's cultural influence."
+    },
+    {
+     "q": "Who designed the bridge?",
+     "o": [
+      "John A. Roebling",
+      "George Washington",
+      "Thomas Edison"
+     ],
+     "a": 0,
+     "why": "The last sentence names John A. Roebling as the designer and chief engineer."
+    }
+   ]
+  },
+  {
+   "id": "mit-thinking",
+   "title": "MIT 6.034 Artificial Intelligence, Lecture 1: Introduction and Scope",
+   "tier": "Build",
+   "level": "B2 to C1",
+   "mins": 8,
+   "source": "MIT OpenCourseWare",
+   "source_page": "https://ocw.mit.edu/courses/6-034-artificial-intelligence-fall-2010/resources/lecture-1-introduction-and-scope",
+   "licence": "CC BY-NC-SA 4.0",
+   "licence_page": "https://ocw.mit.edu/terms/",
+   "credit": "MIT OpenCourseWare, 6.034 Artificial Intelligence, Fall 2010, Prof. Patrick Winston, CC BY-NC-SA 4.0. Shortened and loudness-adjusted.",
+   "checked": "2026-12-02",
+   "third_party": false,
+   "gist": "A professor starts a lecture by defining artificial intelligence. He says it is about thinking, but also about perception and action, so the definition has to be broad.",
+   "listenFor": [
+    "How the lecturer links ideas with So and But at the start of each sentence."
+   ],
+   "phrases": [
+    {
+     "say": "whatever that is",
+     "note": "a relaxed way to say you are not sure exactly what something is"
+    },
+    {
+     "say": "rather broad",
+     "note": "rather means quite; broad means wide"
+    },
+    {
+     "say": "not only about thinking",
+     "note": "not only leads to a second idea, here perception and action"
+    },
+    {
+     "say": "perception",
+     "note": "taking in the world through the senses"
+    },
+    {
+     "say": "if this were a philosophy class",
+     "note": "an unreal if: it is not a philosophy class"
+    },
+    {
+     "say": "problems involving",
+     "note": "problems that include these things"
+    }
+   ],
+   "questions": [
+    {
+     "q": "How does the speaker first define artificial intelligence?",
+     "o": [
+      "It is about thinking",
+      "It is only about robots",
+      "It is only about computers"
+     ],
+     "a": 0,
+     "why": "He starts with a definition by saying that it is about thinking."
+    },
+    {
+     "q": "Why does he say the definition has to be broad?",
+     "o": [
+      "Because it covers perception and action, not only thinking",
+      "Because thinking is too easy to define",
+      "Because the class is very short"
+     ],
+     "a": 0,
+     "why": "He says it is not only about thinking: it is also about perception and about action."
+    },
+    {
+     "q": "Which three things does he name?",
+     "o": [
+      "Thinking, perception, and action",
+      "Reading, writing, and speaking",
+      "Listening, thinking, and memory"
+     ],
+     "a": 0,
+     "why": "He talks about problems involving thinking, perception, and action."
+    },
+    {
+     "q": "What does \"if this were a philosophy class\" tell you?",
+     "o": [
+      "It is not a philosophy class, so the definition has to go further",
+      "It is a philosophy class",
+      "He wants to stop the lecture now"
+     ],
+     "a": 0,
+     "why": "This is an unreal if sentence. The next sentence says that this is not a philosophy class."
+    },
+    {
+     "q": "What does \"whatever that is\" show?",
+     "o": [
+      "He is not sure exactly what thinking is",
+      "He is angry with the students",
+      "He is asking the students a question"
+     ],
+     "a": 0,
+     "why": "It is a relaxed phrase that admits the word thinking is not easy to define."
+    }
+   ]
+  },
+  {
+   "id": "nasa-home",
+   "title": "Houston We Have a Podcast: A Place in Space to Call Home, Part 1 (Ep. 407)",
+   "tier": "Reach",
+   "level": "C1",
+   "mins": 10,
+   "source": "NASA",
+   "source_page": "https://www.nasa.gov/podcasts/houston-we-have-a-podcast/a-place-in-space-to-call-home-part-1",
+   "licence": "Not subject to copyright in the US; third-party material excluded",
+   "licence_page": "https://www.nasa.gov/nasa-brand-center/images-and-media/",
+   "credit": "NASA Johnson Space Center, Houston We Have a Podcast, episode 407. Shortened and loudness-adjusted. NASA does not endorse Cadenza.",
+   "checked": "2026-12-02",
+   "third_party": false,
+   "gist": "A former astronaut explains how hard the early years of the International Space Station were. Every shuttle flight added a new piece, so the station and the procedures kept changing.",
+   "listenFor": [
+    "Repeated words such as every, every. Real speakers repeat while they think, and you can too.",
+    "Long sentences: listen for where the speaker takes a breath."
+   ],
+   "phrases": [
+    {
+     "say": "a long way from where we are today",
+     "note": "far behind where things are now"
+    },
+    {
+     "say": "in terms of",
+     "note": "a way to say about, when you name the area you mean"
+    },
+    {
+     "say": "each and every",
+     "note": "an emphatic way to say every"
+    },
+    {
+     "say": "the configuration of the space station",
+     "note": "how the parts of the station were arranged"
+    },
+    {
+     "say": "the existing station",
+     "note": "the part that was already in space"
+    },
+    {
+     "say": "a brand new schematic",
+     "note": "a new diagram, here a new plan for every flight"
+    },
+    {
+     "say": "associated with",
+     "note": "connected to"
+    }
+   ],
+   "questions": [
+    {
+     "q": "What is the speaker mainly describing?",
+     "o": [
+      "The early years of building the International Space Station",
+      "One trip to the Moon",
+      "How astronauts cook in space"
+     ],
+     "a": 0,
+     "why": "She talks about operating a station that kept changing as it was built."
+    },
+    {
+     "q": "Why was it hard to know how to operate the station?",
+     "o": [
+      "Each shuttle flight brought a new element, so the station kept changing",
+      "The astronauts did not want to learn",
+      "The station was too small to use"
+     ],
+     "a": 0,
+     "why": "She says each and every flight meant that the configuration was changing."
+    },
+    {
+     "q": "Besides the shuttle, what did the new astronauts have to learn?",
+     "o": [
+      "Each piece of the station and how it would join the existing station",
+      "Only how to land the shuttle",
+      "A new language"
+     ],
+     "a": 0,
+     "why": "She says they had to learn about each piece and how it would join the existing station."
+    },
+    {
+     "q": "How does she describe every shuttle flight?",
+     "o": [
+      "As a brand new schematic",
+      "As exactly the same as the last one",
+      "As very short"
+     ],
+     "a": 0,
+     "why": "She says every shuttle flight was a brand new schematic."
+    },
+    {
+     "q": "According to the speaker, what had a number that depended on the flight?",
+     "o": [
+      "Every procedure",
+      "Every astronaut",
+      "Every meal"
+     ],
+     "a": 0,
+     "why": "The last sentence says every procedure had a number associated with it."
+    }
+   ]
+  }
+ ]
+}

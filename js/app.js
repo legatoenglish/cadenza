@@ -1032,6 +1032,7 @@ function paintReviewDone(body) {
 
 /* -- app.10-speak.js -- */
 /* ---------- speak: say it out loud. A recorder and scripted work conversations; nothing to sign in to ---------- */
+var SHD = { meta: null, timing: {}, id: null, c: null, t: null, stage: 'listen', i: 0, rate: 1, loop: false, echo: false, hide: false, au: null, raf: 0, wait: 0, playing: false, turn: false, q: 0, right: 0, ui: null };
 var SPK = { id: null, turn: 0 };
 
 function openScene(id) { SPK.id = id; SPK.turn = 0; navigate('speak'); }
@@ -1881,7 +1882,6 @@ if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', boot)
 
 /* -- app.14-shadow.js -- */
 /* ---------- shadow: real speakers, one sentence at a time. Recordings of real people, never a synthetic voice ---------- */
-var SHD = { meta: null, timing: {}, id: null, c: null, t: null, stage: 'listen', i: 0, rate: 1, loop: false, echo: false, hide: false, au: null, raf: 0, wait: 0, playing: false, turn: false, q: 0, right: 0, ui: null };
 
 function loadShadowMeta() {
   if (SHD.meta) return Promise.resolve(SHD.meta);
@@ -1985,7 +1985,7 @@ function shdPlayOn() {
 function shdPaint() {
   var u = SHD.ui;
   if (!u) return;
-  if (u.play) { u.play.textContent = SHD.playing ? 'Stop' : 'Play sentence'; u.play.classList.toggle('live', SHD.playing); }
+  if (u.play) { u.play.textContent = SHD.playing ? 'Pause' : 'Play sentence'; u.play.classList.toggle('live', SHD.playing); }
   if (u.turn) u.turn.textContent = SHD.turn ? 'Your turn. Say it now.' : (SHD.playing ? 'Listening' : '');
 }
 
@@ -2066,6 +2066,7 @@ function shdShadow(el) {
   var play = h('button', { class: 'btn primary block shd-play', type: 'button', onclick: function () { if (SHD.playing || SHD.turn) { shdHalt(); shdPaint(); } else shdSay(); } });
   var turn = h('p', { class: 'shd-turn small', role: 'status' });
   SHD.ui = { play: play, turn: turn };
+  shdPaint();
   el.appendChild(play);
   el.appendChild(turn);
 
