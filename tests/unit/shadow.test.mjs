@@ -56,10 +56,10 @@ for (const c of meta.clips) {
     assert.ok(['Bridge', 'Build', 'Reach'].includes(c.tier));
   });
 
-  test(c.id + ': the audio exists, is small, and is 45 to 125 seconds', () => {
+  test(c.id + ': the audio exists, is small, and is 40 to 125 seconds', () => {
     assert.ok(fs.existsSync(mp3));
     assert.ok(fs.statSync(mp3).size < 1_200_000);
-    assert.ok(timing.duration_s >= 45 && timing.duration_s <= 125, String(timing.duration_s));
+    assert.ok(timing.duration_s >= 40 && timing.duration_s <= 125, String(timing.duration_s));
   });
 
   test(c.id + ': sentence times are in order, inside the clip, and each is long enough to repeat', () => {

@@ -75,3 +75,10 @@ def test_hand_fixes_for_misheard_words_are_applied_to_every_sentence(tmp_path):
     build_shadow(entry, tmp_path, fetch=fake_fetch, words=fake_words, cut=fake_cut)
     text = json.loads((tmp_path / "voa-bridge.timing.json").read_text())["sentences"][0]["text"]
     assert "THREE" in text and "w3" not in text
+
+
+def test_a_source_can_ask_for_a_shorter_minimum(tmp_path):
+    entry = {**ENTRY, "min_s": 20}
+    build_shadow(entry, tmp_path, fetch=fake_fetch, words=fake_words, cut=fake_cut)
+    timing = json.loads((tmp_path / "voa-bridge.timing.json").read_text())
+    assert 20 <= timing["duration_s"] < 45

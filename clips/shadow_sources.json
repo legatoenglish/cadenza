@@ -39,6 +39,7 @@
     "credit": "MIT OpenCourseWare, 6.034 Artificial Intelligence, Fall 2010, Prof. Patrick Winston, CC BY-NC-SA 4.0. Shortened and loudness-adjusted.",
     "checked": "2026-12-02",
     "third_party": false,
-    "search_from_s": 132
+    "search_from_s": 132,
+    "min_s": 40
   }
 ]

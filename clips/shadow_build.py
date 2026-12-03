@@ -43,9 +43,9 @@ def build_shadow(entry: dict, out_dir: Path, fetch: Callable = download, words: 
         src = work / f"source{Path(entry['media_url']).suffix or '.mp4'}"
         fetch(entry["media_url"], src)
         sentences = merge_short(words_to_sentences(words(str(src), entry["search_from_s"], work)))
-        win = pick_window(sentences, entry["search_from_s"])
+        win = pick_window(sentences, entry["search_from_s"], min_s=entry.get("min_s", 45))
         if win is None:
-            raise RuntimeError("no sentence-bounded window of 45 to 120 seconds")
+            raise RuntimeError("no sentence-bounded window of the wanted length")
         for wrong, right in entry.get("fixes", []):
             for s in win:
                 s["text"] = s["text"].replace(wrong, right)
