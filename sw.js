@@ -4,7 +4,7 @@
    so a lesson is never swapped for a different one halfway through. */
 
 /* stamp:begin */
-const VERSION = '2ae14ff4a8b9';
+const VERSION = '7a7d28b7051e';
 const FILES = [
   "index.html",
   "404.html",
@@ -24,7 +24,16 @@ const FILES = [
   "js/placement.js",
   "js/pwa.js",
   "js/scenes.js",
+  "js/shadow.js",
   "js/stories.js",
+  "shadow/clips.json",
+  "shadow/last-build.json",
+  "shadow/mit-thinking.mp3",
+  "shadow/mit-thinking.timing.json",
+  "shadow/nasa-home.mp3",
+  "shadow/nasa-home.timing.json",
+  "shadow/voa-bridge.mp3",
+  "shadow/voa-bridge.timing.json",
   "fonts/gentium-plus-greek-400-italic.woff2",
   "fonts/gentium-plus-greek-400-normal.woff2",
   "fonts/gentium-plus-greek-700-normal.woff2",

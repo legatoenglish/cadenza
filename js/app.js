@@ -1894,11 +1894,15 @@ function loadShadowTiming(id) {
 function shadowDone(id) { return !!(S.st.shadow && S.st.shadow[id]); }
 
 function shadowHome(el) {
-  el.appendChild(h('h2', { class: 'sub', text: 'Shadow a real speaker' }));
-  el.appendChild(h('p', { class: 'muted small', text: 'Real recordings of real people: news, space and science. Listen, study the words, then repeat each sentence with the speaker.' }));
-  var box = h('div', { class: 'scene-grid shd-list' }, [h('p', { class: 'muted small', text: 'Loading the clips' })]);
-  el.appendChild(box);
+  var wrap = h('div', { class: 'shd-home', hidden: '' });
+  el.appendChild(wrap);
+  wrap.appendChild(h('h2', { class: 'sub', text: 'Shadow a real speaker' }));
+  wrap.appendChild(h('p', { class: 'muted small', text: 'Real recordings of real people: news, space and science. Listen, study the words, then repeat each sentence with the speaker.' }));
+  var box = h('div', { class: 'scene-grid shd-list' });
+  wrap.appendChild(box);
   loadShadowMeta().then(function (clips) {
+    if (!clips.length) return;
+    wrap.hidden = false;
     clear(box);
     clips.forEach(function (c) {
       box.appendChild(h('button', { class: 'scene-card shd-card', type: 'button', onclick: function () { openShadow(c.id); } }, [
@@ -1906,10 +1910,7 @@ function shadowHome(el) {
         h('span', { class: 'scene-ai muted small', text: c.tier + ' · ' + c.mins + ' min · ' + c.source + (shadowDone(c.id) ? ' · done' : '') })
       ]));
     });
-  }).catch(function () {
-    clear(box);
-    box.appendChild(h('p', { class: 'muted small', text: 'The clips could not load. Connect once and they will be saved for offline use.' }));
-  });
+  }).catch(function () { /* no clips yet, or offline before the first visit: the section stays hidden */ });
 }
 
 function openShadow(id) {

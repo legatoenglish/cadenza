@@ -9,7 +9,7 @@ const path = require("path");
 const crypto = require("crypto");
 
 const PAGES = ["index.html", "404.html", "privacy.html", "credits.html", "manifest.webmanifest"];
-const FOLDERS = [["css", /\.css$/], ["js", /\.js$/], ["fonts", /\.woff2$/], ["icons", /\.png$/]];
+const FOLDERS = [["css", /\.css$/], ["js", /\.js$/], ["shadow", /\.(mp3|json)$/], ["fonts", /\.woff2$/], ["icons", /\.png$/]];
 const BEGIN = "/* stamp:begin */";
 const END = "/* stamp:end */";
 
