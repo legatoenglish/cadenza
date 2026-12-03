@@ -1,6 +1,6 @@
 {
  "id": "mit-thinking",
- "duration_s": 51.74,
+ "duration_s": 44.94,
  "sentences": [
   {
    "t0": 0.3,
@@ -9,23 +9,18 @@
   },
   {
    "t0": 12.08,
-   "t1": 15.86,
+   "t1": 15.84,
    "text": "But my definition of artificial intelligence has to be rather broad."
   },
   {
-   "t0": 16.72,
+   "t0": 16.76,
    "t1": 27.4,
    "text": "So we're going to say it's not only about thinking, it's also about perception, and it's about action."
   },
   {
-   "t0": 30.58,
+   "t0": 30.56,
    "t1": 44.54,
    "text": "And if this were a philosophy class, then I'd stop right there and just say, in this subject, we're going to talk about problems involving thinking, perception, and action. But this is not a philosophy class."
-  },
-  {
-   "t0": 44.76,
-   "t1": 51.34,
-   "text": "This is, of course, sixth class. It's an engineering school class. It's an MIT class. So we need more than that."
   }
  ]
 }

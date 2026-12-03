@@ -1,16 +1,26 @@
 {
  "id": "nasa-home",
- "duration_s": 48.62,
+ "duration_s": 48.66,
  "sentences": [
   {
    "t0": 0.3,
-   "t1": 17.52,
-   "text": "And we were a long way from where we are today in terms of even knowing how we were going to operate because each and every shuttle flight was bringing up a new element to the space station, each and every flight meant that the configuration of the space station was changing."
+   "t1": 12.9,
+   "text": "And we were a long way from where we are today in terms of even knowing how we were going to operate because each and every shuttle flight was bringing up a new element to the space station."
   },
   {
-   "t0": 17.84,
+   "t0": 13.26,
+   "t1": 17.52,
+   "text": "Each and every flight meant that the configuration of the space station was changing."
+  },
+  {
+   "t0": 17.86,
+   "t1": 25.1,
+   "text": "And so as new astronauts, here we are learning everything we had to learn about the space shuttle, which was delivering everything."
+  },
+  {
+   "t0": 25.1,
    "t1": 34.78,
-   "text": "And so as new astronauts, here we are learning everything we had to learn about the space shuttle, which was delivering everything, and then we had to learn about each piece of the International Space Station all by itself and then what it was going to be like when it joined the existing station as we were building it."
+   "text": "And then we had to learn about each piece of the International Space Station all by itself and then what it was going to be like when it joined the existing station as we were building it."
   },
   {
    "t0": 35.46,
@@ -18,9 +28,9 @@
    "text": "And at the time, and you ask anybody who was around during that period of time, it was every, every shuttle flight was a brand new schematic."
   },
   {
-   "t0": 43.46,
-   "t1": 48.22,
-   "text": "Every procedure had a number associated with it, depending on what flight it was."
+   "t0": 42.9,
+   "t1": 48.26,
+   "text": "Every procedure had a number associated with it depending on what flight it was."
   }
  ]
 }

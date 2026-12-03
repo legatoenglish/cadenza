@@ -1,6 +1,6 @@
 {
  "id": "voa-bridge",
- "duration_s": 46.9,
+ "duration_s": 46.86,
  "sentences": [
   {
    "t0": 0.3,
@@ -9,7 +9,7 @@
   },
   {
    "t0": 10.36,
-   "t1": 22.34,
+   "t1": 22.36,
    "text": "The main span extends about 485 meters across the East River to connect the boroughs of Brooklyn and Manhattan."
   },
   {
@@ -18,13 +18,13 @@
    "text": "The Brooklyn Bridge was once the longest suspension bridge in the world."
   },
   {
-   "t0": 31.08,
+   "t0": 31.06,
    "t1": 39.52,
    "text": "Yet it still serves as a symbol of progress, innovation, and New York City's cultural influence."
   },
   {
-   "t0": 41.02,
-   "t1": 46.8,
+   "t0": 41.0,
+   "t1": 46.76,
    "text": "John A. Roebling was the designer and chief engineer of the bridge."
   }
  ]

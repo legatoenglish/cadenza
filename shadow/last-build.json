@@ -2,21 +2,21 @@
   "built": [
     {
       "id": "voa-bridge",
-      "duration_s": 46.9,
+      "duration_s": 46.86,
       "sentences": 5,
-      "bytes": 281900
+      "bytes": 281612
     },
     {
       "id": "nasa-home",
-      "duration_s": 48.62,
-      "sentences": 4,
-      "bytes": 292213
+      "duration_s": 48.66,
+      "sentences": 6,
+      "bytes": 292501
     },
     {
       "id": "mit-thinking",
-      "duration_s": 51.74,
-      "sentences": 5,
-      "bytes": 312027
+      "duration_s": 44.94,
+      "sentences": 4,
+      "bytes": 271275
     }
   ],
   "errors": []
