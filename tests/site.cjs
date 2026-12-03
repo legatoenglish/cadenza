@@ -60,11 +60,12 @@ const saved = (page) => page.evaluate((k) => JSON.parse(localStorage.getItem(k) 
 
 // ---------------------------------------------------------------- group: core (the prototype's behaviour, kept)
 
-scenario("core", "the landing page loads, stays unlisted and offers a way in", async (t) => {
+scenario("core", "the landing page loads, can be found in search and offers a way in", async (t) => {
   await t.page.goto(t.base + ENTRY, { waitUntil: "domcontentloaded" });
   assert(await t.page.locator("#landing").isVisible(), "landing page should be visible first");
-  assert.strictEqual(await t.page.title(), "Cadenza");
-  assert.match(await t.page.locator('meta[name="robots"]').getAttribute("content"), /noindex/);
+  assert.strictEqual(await t.page.title(), "Cadenza: free American English course, B2 to C1");
+  const robots = await t.page.locator('meta[name="robots"]').evaluateAll((els) => els.map((e) => e.getAttribute("content")));
+  assert.deepStrictEqual(robots.filter((c) => /noindex|none/i.test(c)), [], "a public page must not carry noindex");
   assert(await t.page.locator("#lx-top [data-go]").count() >= 1, "hero needs a start button");
   assert(await t.page.evaluate(() => document.documentElement.classList.contains("mode-home")));
 });

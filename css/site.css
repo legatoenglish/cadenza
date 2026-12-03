@@ -523,6 +523,7 @@ html .lx-hero .lp-h1 em { background-image: linear-gradient(transparent 62%, #ff
 
 .lx-cta { background: linear-gradient(160deg, #FF9DC1, #FFC08A); color: #26122F; text-align: center; padding: 100px 0 104px; } .lx-cta .lx-wave { color: #FF9DC1; }
 .lx-cta h2 { margin: 0 auto 26px; }
+.lx-cta .lx-note { max-width: 34em; margin: 24px auto 0; font-size: 1.0625rem; line-height: 1.5; color: #26122F; }
 .lx-cta .lp-rhythm i { background: rgba(38, 18, 47, .35); } .lx-cta .lp-rhythm b { background: #26122F; }
 .lx-big { min-height: 62px; padding: 0 40px; font-size: 1.15rem; background: #26122F; border-color: #26122F; color: #fff; box-shadow: 6px 6px 0 #6D28D9; }
 .lx-big:hover { box-shadow: 9px 9px 0 #6D28D9; }

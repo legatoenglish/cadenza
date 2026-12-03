@@ -2,7 +2,7 @@
 
 A free English course for learners moving from B2 towards C1. It runs in the browser, keeps everything on the learner's own device (no account, no cookies, no analytics, no third-party scripts) and keeps working offline once it has been opened.
 
-The site is unlisted for now: it carries a noindex tag, is not linked anywhere and is not announced.
+The site is open to search engines and has link previews (a title, a description and a picture). The 404 page and the developer pages (`phone-test/`, `prototype/`) stay out of search results.
 
 Address: https://legatoenglish.github.io/cadenza/
 
